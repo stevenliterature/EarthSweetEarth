@@ -4997,7 +4997,9 @@ async function addChapterRow(){
 async function deleteChapterRow(id){
   if(!BACKEND){ chaptersRows=chaptersRows.filter(function(c){return !sameId(c.id,id);}); render(); return; }
   const {error}=await sb.from('chapters').delete().eq('id',id);
-  if(error) toast('Couldn\u2019t remove: '+error.message); else { await loadChapters(); toast('Removed'); render(); }
+  if(error){ toast('Couldn\u2019t remove: '+error.message); return; }
+  try{ await sb.from('profiles').update({chapter:null}).eq('chapter',id); }catch(e){}   // clear members who belonged to this chapter so they don't keep a dangling chapter id (their profile silently showed no chapter before)
+  await loadChapters(); toast('Removed'); render();
 }
 
 /* ---- Chapter Hub: a leader manages their own chapter, calendar and events ---- */
