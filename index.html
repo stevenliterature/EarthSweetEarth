@@ -1967,6 +1967,16 @@
 .hub-search{display:inline-flex;align-items:center;gap:6px;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:3px 11px;flex:1;min-width:110px;max-width:300px;}
 .hub-search .ic{width:14px;height:14px;color:var(--muted);flex-shrink:0;}
 .hub-search input{border:none;background:none;outline:none;font:inherit;font-size:.82rem;color:var(--ink);width:100%;padding:3px 0;}
+.hub-edited{font-size:.66rem;color:var(--muted);margin-left:5px;font-style:italic;}
+.hub-sheet-rx{display:flex;gap:6px;justify-content:center;margin:12px 0;flex-wrap:wrap;}
+.hub-sheet-rx button{border:1px solid var(--line);background:var(--card);border-radius:999px;font-size:1.1rem;padding:4px 11px;cursor:pointer;transition:transform .12s;}
+.hub-sheet-rx button:active{transform:scale(1.25);}
+.hub-sheet-list{display:flex;flex-direction:column;gap:2px;margin-top:4px;}
+.hub-sheet-act{display:flex;align-items:center;gap:11px;border:none;background:none;font:inherit;font-size:.95rem;color:var(--ink);padding:11px 10px;border-radius:10px;cursor:pointer;text-align:left;width:100%;}
+.hub-sheet-act:hover{background:rgba(127,127,127,.1);}
+.hub-sheet-act .ic{width:17px;height:17px;color:var(--muted);}
+.hub-sheet-act.danger{color:var(--danger);}
+.hub-sheet-act.danger .ic{color:var(--danger);}
 .hub-composer{border-top:1px solid var(--line);padding:13px 15px max(13px,env(safe-area-inset-bottom));position:relative;background:var(--card);}
 .hub-attach{display:flex;align-items:center;gap:8px;margin-bottom:9px;flex-wrap:wrap;}
 .hub-attach img{width:58px;height:58px;object-fit:cover;border-radius:10px;border:1px solid var(--line);}
@@ -7482,14 +7492,15 @@ function hubRow(m,grouped){
     '<div class="hub-bubble">'+
       (pinned?'<div class="hub-pin-tag">'+ICONS.pin+' Pinned</div>':'')+
       (m.reply_to_name?'<div class="hub-quote" role="button" tabindex="0" onclick="hubJumpTo('+hubJsArg(m.reply_to)+')" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();hubJumpTo('+hubJsArg(m.reply_to)+')}">'+ICONS.reply+'<span>Replying to '+esc(m.reply_to_name)+'</span></div>':'')+
-      (!grouped?'<div class="hub-meta"><b'+(col?' style="color:'+col+'"':'')+' style="cursor:pointer" title="View profile" onclick="openMemberProfile('+hubJsArg(m.user_id||'')+','+hubJsArg(m.username||'Member')+')">'+esc(m.username||'Member')+'</b>'+hubTimeHtml(m.created_at)+'</div>':'')+
+      (!grouped?'<div class="hub-meta"><b'+(col?' style="color:'+col+'"':'')+' style="cursor:pointer" title="View profile" onclick="openMemberProfile('+hubJsArg(m.user_id||'')+','+hubJsArg(m.username||'Member')+')">'+esc(m.username||'Member')+'</b>'+hubTimeHtml(m.created_at)+(m.edited_at?' <span class="hub-edited">(edited)</span>':'')+'</div>':'')+
       (m.body?'<div class="hub-text" data-notranslate>'+hubRenderBody(m)+'</div>':'')+
       media+
-      (grouped?'<div class="hub-group-time">'+hubTimeHtml(m.created_at)+'</div>':'')+
+      (grouped?'<div class="hub-group-time">'+hubTimeHtml(m.created_at)+(m.edited_at?' <span class="hub-edited">(edited)</span>':'')+'</div>':'')+
       '<div class="hub-acts">'+
         '<button type="button" title="Reply" aria-label="Reply to '+escA(m.username||'member')+'" onclick="hubReply('+hubJsArg(m.id)+','+hubJsArg(m.username||'')+')">'+ICONS.reply+' Reply</button>'+
         (m.body?'<button type="button" title="Copy message" aria-label="Copy message" onclick="hubCopyMsg('+hubJsArg(m.id)+')">⧉ Copy</button>':'')+
         ((isLoggedIn()&&!mine)?'<button type="button" title="Report to the moderators" onclick="hubReportMsg('+hubJsArg(m.id)+')">'+ICONS.flag+' Report</button>':'')+
+        ((mine&&m.body)?'<button type="button" title="Edit message" onclick="hubEdit('+hubJsArg(m.id)+')">'+ICONS.pencil+' Edit</button>':'')+
         (canHubPin()?'<button type="button" title="'+(pinned?'Unpin':'Pin')+' message" onclick="hubTogglePin('+hubJsArg(m.id)+')">'+ICONS.pin+' '+(pinned?'Unpin':'Pin')+'</button>':'')+
         (mine?'<button type="button" title="Delete message" onclick="hubDelete('+hubJsArg(m.id)+')">'+ICONS.trash+' Delete</button>':(canDel?'<button type="button" title="Delete message" onclick="hubModDelete('+hubJsArg(m.id)+')">'+ICONS.trash+' Delete</button>':''))+
         ((canMute&&!mine)?'<button type="button" title="Mute this member" onclick="openHubMute('+hubJsArg(m.user_id)+','+hubJsArg(m.username||'')+')">'+ICONS.volume+' Mute</button>':'')+
@@ -7516,6 +7527,62 @@ function copyFallback(text,done){
   }catch(e){ toast("Couldn't copy — select the message text and copy it manually",'err'); }
 }
 function hubJumpTo(id){ const el=document.getElementById('hm-'+id); if(el){ el.scrollIntoView({behavior:'smooth',block:'center'}); el.style.transition='background .4s'; el.style.background='rgba(32,131,196,.12)'; setTimeout(function(){ el.style.background=''; },900); } }
+/* ----- edit your own Hub message (needs the hub_messages.edited_at column + update policy) ----- */
+function hubEdit(id){
+  const m=hubFindMsg(id); if(!m||!account||String(m.user_id)!==String(account.id)) return;
+  if(!m.body){ toast('Only text messages can be edited','err'); return; }
+  openModal('<button class="x" onclick="closeModal()" aria-label="Close">×</button><h3>Edit message</h3>'+
+    '<textarea id="hubedit-ta" rows="4" style="width:100%" maxlength="12000">'+esc(m.body||'')+'</textarea>'+
+    '<div style="display:flex;gap:8px;margin-top:12px"><button class="btn btn-ghost" style="flex:1" onclick="closeModal()">Cancel</button><button class="btn btn-primary" style="flex:1" onclick="hubEditSave('+hubJsArg(id)+')">Save changes</button></div>');
+  setTimeout(function(){ const t=document.getElementById('hubedit-ta'); if(t){ t.focus(); try{ t.setSelectionRange(t.value.length,t.value.length); }catch(e){} } },30);
+}
+async function hubEditSave(id){
+  const ta=document.getElementById('hubedit-ta'); if(!ta) return;
+  const body=ta.value.trim();
+  if(!body){ toast('Message can’t be empty — delete it instead if you want it gone','err'); return; }
+  if(body.length>12000){ toast('That message is too long','err'); return; }
+  if(!hubModerate(body).ok){ toast('Please keep it kind — remove any bad language','err'); return; }
+  const blocked=hubBlockedLink(body); if(blocked){ closeModal(); hubLinkBlocked(blocked); return; }
+  const m=hubFindMsg(id); if(!m){ closeModal(); return; }
+  const prevBody=m.body, prevEdited=m.edited_at, stamp=new Date().toISOString();
+  closeModal();
+  m.body=body; m.edited_at=stamp; hubRefreshDom();
+  try{ const {error}=await sb.from('hub_messages').update({body:body,edited_at:stamp}).eq('id',id); if(error) throw error; toast('Message updated'); }
+  catch(e){ m.body=prevBody; m.edited_at=prevEdited; hubRefreshDom(); toast('Couldn’t edit — '+((e&&e.message)||'try again'),'err'); }
+}
+/* ----- contextual action menu (opened by double-tap / double-click or long-press) ----- */
+function hubActionSheet(id){
+  const m=hubFindMsg(id); if(!m) return;
+  const mine=account&&String(m.user_id)===String(account.id);
+  const canDel=canHubDelete(), canMute=canHubMute(), pinned=hubIsPinned(m.id);
+  const act=function(label,icon,onclick,danger){ return '<button type="button" class="hub-sheet-act'+(danger?' danger':'')+'" onclick="'+onclick+'">'+icon+'<span>'+esc(label)+'</span></button>'; };
+  let list='';
+  list+=act('Reply',ICONS.reply,'closeModal();hubReply('+hubJsArg(m.id)+','+hubJsArg(m.username||'')+')');
+  if(m.body) list+=act('Copy',ICONS.file,'closeModal();hubCopyMsg('+hubJsArg(m.id)+')');
+  if(mine&&m.body) list+=act('Edit',ICONS.pencil,'closeModal();hubEdit('+hubJsArg(m.id)+')');
+  if(canHubPin()) list+=act(pinned?'Unpin':'Pin',ICONS.pin,'closeModal();hubTogglePin('+hubJsArg(m.id)+')');
+  if(mine) list+=act('Delete',ICONS.trash,'closeModal();hubDelete('+hubJsArg(m.id)+')',true);
+  else{
+    if(isLoggedIn()) list+=act('Report',ICONS.flag,'closeModal();hubReportMsg('+hubJsArg(m.id)+')');
+    if(canDel) list+=act('Delete',ICONS.trash,'closeModal();hubModDelete('+hubJsArg(m.id)+')',true);
+    if(canMute) list+=act('Mute',ICONS.volume,'closeModal();openHubMute('+hubJsArg(m.user_id)+','+hubJsArg(m.username||'')+')');
+    if(canMute) list+=act('Warn',ICONS.flag,'closeModal();hubWarn('+hubJsArg(m.user_id)+','+hubJsArg(m.username||'')+')');
+  }
+  const rx='<div class="hub-sheet-rx">'+HUB_EMOJIS.slice(0,6).map(function(e){ return '<button type="button" onclick="closeModal();hubReact('+hubJsArg(m.id)+','+hubJsArg(e)+')">'+e+'</button>'; }).join('')+'</div>';
+  openModal('<button class="x" onclick="closeModal()" aria-label="Close">×</button><h3 style="font-size:1.05rem">Message options</h3><div class="hub-report-quote">'+esc(String(m.body||'(image / poll)').slice(0,160))+'</div>'+rx+'<div class="hub-sheet-list">'+list+'</div>');
+}
+(function(){
+  if(typeof document==='undefined') return;
+  let timer=null, sheetId=null, sx=0, sy=0, moved=false;
+  const idOf=function(t){ const el=(t&&t.closest)?t.closest('.hub-msg'):null; return el?el.id.replace(/^hm-/,''):null; };
+  const onCtl=function(t){ return !!(t&&t.closest&&t.closest('button,a,input,textarea,select')); };
+  const inHub=function(){ return typeof route!=='function'||route()==='hub'; };
+  document.addEventListener('dblclick',function(e){ if(!inHub()||onCtl(e.target)) return; const id=idOf(e.target); if(id) hubActionSheet(id); });
+  document.addEventListener('touchstart',function(e){ if(!inHub()||onCtl(e.target)) return; const id=idOf(e.target); if(!id||!e.touches||!e.touches[0]) return; sx=e.touches[0].clientX; sy=e.touches[0].clientY; moved=false; sheetId=id; timer=setTimeout(function(){ if(!moved&&sheetId) hubActionSheet(sheetId); },500); },{passive:true});
+  document.addEventListener('touchmove',function(e){ if(timer&&e.touches&&e.touches[0]){ if(Math.abs(e.touches[0].clientX-sx)>10||Math.abs(e.touches[0].clientY-sy)>10){ moved=true; clearTimeout(timer); timer=null; } } },{passive:true});
+  const clr=function(){ if(timer){ clearTimeout(timer); timer=null; } sheetId=null; };
+  document.addEventListener('touchend',clr); document.addEventListener('touchcancel',clr);
+})();
 
 /* ===================== Phase 2: @mentions, pings & notifications ===================== */
 let pingCount=0, _pingPrev=-1, _pingLoading=false;
