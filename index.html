@@ -3074,9 +3074,9 @@ const canEdit=(cap)=> editUI && can(cap);   // edit buttons also require the own
    ========================================================================== */
 // nav tab order = this order (filtered by NAV_HIDDEN + canView). Gallery + About stay owner-only for now but are already
 // positioned (Gallery after Newsletter, About before Contact) so they slot in when released.
-const ROUTES=['home','hub','blogs','write','myblogs','membership','chapters','chapterhub','activities','newsletter','newsletterlist','gallery','announcements','calendar','about','contact','admin','analytics','leader','developer','chapterslist','chapterapply','youthapply','challenges','construction','privacy','terms','speakers','fundraising','profile','settings','changelog'];
-const TAB={home:'Home',hub:'Hub',blogs:'Blogs',write:'Write a blog post',myblogs:'Your Blogs',about:'About',newsletter:'Newsletter',newsletterlist:'Newsletters',announcements:'Announcements',activities:'Activities',membership:'Membership',youthapply:'Apply for a leadership position',chapters:'Chapters',chapterslist:'Our Chapters',chapterapply:'Apply for a chapter',gallery:'Gallery',contact:'Contact',calendar:'Calendar',admin:'Owner Settings',analytics:'Owner Analytics',leader:'Leader Chat',developer:'Developer',challenges:'Challenges',construction:'Under Construction',privacy:'Privacy Policy',terms:'Terms & Conditions',analytics:'Owner Analytics',speakers:'Speakers',fundraising:'Fundraising',chapterhub:'Chapter Hub',profile:'My profile',settings:'Settings',changelog:'Changelog',notfound:'Page not found'};
-const NAV_HIDDEN=['newsletterlist','chapterslist','chapterapply','youthapply','challenges','construction','privacy','terms','speakers','fundraising','profile','settings','changelog','contact'];   // reachable by link/URL, but not shown as a top-bar tab (Contact lives in the footer)
+const ROUTES=['home','hub','blogs','write','myblogs','membership','chapters','chapterhub','activities','newsletter','newsletterlist','gallery','announcements','calendar','about','contact','admin','analytics','leader','developer','chapterslist','chapterapply','youthapply','challenges','construction','privacy','terms','speakers','fundraising','member','profile','settings','changelog'];
+const TAB={home:'Home',hub:'Hub',blogs:'Blogs',write:'Write a blog post',myblogs:'Your Blogs',about:'About',newsletter:'Newsletter',newsletterlist:'Newsletters',announcements:'Announcements',activities:'Activities',membership:'Membership',youthapply:'Apply for a leadership position',chapters:'Chapters',chapterslist:'Our Chapters',chapterapply:'Apply for a chapter',gallery:'Gallery',contact:'Contact',calendar:'Calendar',admin:'Owner Settings',analytics:'Owner Analytics',leader:'Leader Chat',developer:'Developer',challenges:'Challenges',construction:'Under Construction',privacy:'Privacy Policy',terms:'Terms & Conditions',analytics:'Owner Analytics',speakers:'Speakers',fundraising:'Fundraising',chapterhub:'Chapter Hub',member:'Member profile',profile:'My profile',settings:'Settings',changelog:'Changelog',notfound:'Page not found'};
+const NAV_HIDDEN=['newsletterlist','chapterslist','chapterapply','youthapply','challenges','construction','privacy','terms','speakers','fundraising','member','profile','settings','changelog','contact'];   // reachable by link/URL, but not shown as a top-bar tab (Contact lives in the footer)
 const route=()=> (location.hash.replace('#/','')||'home');
 const go=(r)=>{ location.hash='#/'+r; };
 let lastRoute=null;
@@ -3702,7 +3702,7 @@ function renderChrome(){
     proto.style.display='none';
   }
   const r=route();
-  const visRoutes=ROUTES.filter(rt=>!NAV_HIDDEN.includes(rt)&&canView(rt));
+  const visRoutes=ROUTES.filter(rt=>!NAV_HIDDEN.includes(rt)&&canView(rt)&&!(rt==='membership'&&isLoggedIn()));   // Membership is hidden from the nav for signed-in members (the page still opens via the home hero button + direct link, so they can show it to others)
   const blogRoutes=['blogs','write','myblogs'].filter(function(rt){return visRoutes.indexOf(rt)>=0;});
   if(['blogs','write','myblogs'].indexOf(r)>=0) _blogNavOpen=true;
   const admCls=rt=>((rt==='admin'||rt==='analytics')?'admin ':'');
@@ -3929,7 +3929,7 @@ function homeView(){
       '<h1 class="wordmark" data-notranslate><span class="cw">'+wordCloud(0)+'Earth</span> <span class="cw sw">'+wordCloud(1)+'Sweet</span> <span class="cw">'+wordCloud(2)+'Earth</span></h1>'+
       '<p class="tagline">'+esc(content.tagline||'If not us, who?\nIf not now, when?').replace(/\n/g,'<br>')+'</p>'+
       (canEdit('edit_content')?'<div style="margin-bottom:14px"><button class="btn btn-ghost btn-xs" onclick="editText(\'tagline\')">'+ICONS.pencil+' Edit subtitle</button></div>':'')+
-      '<div class="cta-row"><button class="btn btn-primary cta-eq" onclick="go(\'chapters\')">Start a Chapter</button></div>'+
+      '<div class="cta-row"><button class="btn btn-primary cta-eq" onclick="go(\'membership\')">Become a member</button><button class="btn btn-blue cta-eq" onclick="go(\'chapters\')">Start a Chapter</button></div>'+
       '<div class="hero-chips"><span class="chip">'+ICONS.leaf+'Youth-led</span><span class="chip">'+ICONS.globe+'Chapters worldwide</span><button class="chip" onclick="go(\'changelog\')">'+ICONS.clock+'What\u2019s new?'+((clUnseen()>0)?'<span class="reddot"></span>':'')+'</button></div>'+
       
     '</div>'+
@@ -5481,6 +5481,7 @@ async function createCredits(users,kind,context,refId,refTitle){
   const body='credited you'+(refTitle?(' in “'+String(refTitle).slice(0,80)+'”'):'');
   const rows=ids.slice(0,300).map(function(rid){ return {id:'n_'+uid(),user_id:rid,from_id:account.id,from_name:account.username,from_color:account.nameColor||null,kind:kind,context:context,target_id:refId?String(refId):null,body:body}; });
   try{ await sb.from('notifications').insert(rows); }catch(e){}
+  try{ await sb.rpc('bump_mentions',{p_uids:ids.slice(0,300)}); }catch(e){}   /* mention counter shown on profiles (needs the bump_mentions RPC — see SQL note) */
 }
 /* a "with thanks to @a @b" line, each name clickable to its profile */
 function creditsLine(credits){
@@ -5526,7 +5527,7 @@ async function doGiftBadge(){
     const {error}=await sb.from('profiles').update({badges:next}).eq('id',_badgeTargetId); if(error) throw error;
     try{ await sb.from('notifications').insert([{id:'n_'+uid(),user_id:_badgeTargetId,from_id:account.id,from_name:account.username,from_color:account.nameColor||null,kind:'badge',context:'',body:'gave you a badge: “'+label+'”'}]); }catch(e){}
     if(account&&sameId(account.id,_badgeTargetId)) account.badges=next;
-    closeModal(); toast('Badge gifted!');
+    closeModal(); toast('Badge gifted!'); if(route()==='member'&&_mp&&_mp.id===String(_badgeTargetId)) openMemberProfile(_badgeTargetId,_badgeTargetName);
   }catch(e){ toast('Couldn’t gift the badge — '+((e&&e.message)||'try again'),'err'); }
 }
 async function removeBadge(userId,idx,name){
@@ -5541,51 +5542,60 @@ async function removeBadge(userId,idx,name){
   }catch(e){ toast('Couldn’t remove the badge — '+((e&&e.message)||'try again'),'err'); }
 }
 
+/* A member's profile now opens as a FULL PAGE (route 'member') with a Back button, instead of a modal.
+   openMemberProfile loads the data, then re-renders; memberView draws the page. */
+let _mp=null, _mpBack='home';
+function memberBack(){ go((_mpBack&&_mpBack!=='member')?_mpBack:'home'); }
 async function openMemberProfile(userId,name){
-  let nm=name||'Member', av=null, role='', country='', chap='', since='', nC=null, nc=null, online=null, nBlogs=null, nNews=null, pBadges=[];
-  if(BACKEND&&userId){
-    openModal('<button class="x" onclick="closeModal()" aria-label="Close">\u00d7</button><div class="mp-card">'+
-      '<div class="skl" style="width:84px;height:84px;border-radius:50%"></div>'+
-      '<div class="skl skl-line" style="width:45%"></div><p class="muted" style="margin:8px 0 0">Loading profile\u2026</p></div>');
-    /* 2.8: one RPC returns the whole card (role, color, joined, online status, comment count) */
-    try{ const {data,error}=await sb.rpc('get_member_profile',{p_uid:userId});
-      const d=(data&&typeof data==='string')?JSON.parse(data):data;
-      if(!error&&d&&d.username){ nm=d.username||nm; av=d.avatar||null; role=d.role||''; country=d.country||''; nc=d.name_color||null;
-        chap=d.chapter?chapterName(d.chapter):''; since=d.joined||''; nC=(d.comments==null)?null:d.comments; online=!!d.online; if(since) memberSinceCache[userId]=since; }
-      else throw new Error('rpc');
-    }catch(e){
-      /* fallback: direct reads (works even before the get_member_profile function exists) */
-      try{ const {data}=await sb.from('profiles').select('username, role, name_color, country, avatar, chapter, created_at, last_seen').eq('id',userId).single();
-        if(data){ nm=data.username||nm; av=data.avatar||null; role=data.role||''; country=data.country||''; nc=data.name_color||null; chap=data.chapter?chapterName(data.chapter):''; since=data.created_at||''; online=!!(data.last_seen&&(new Date(data.last_seen).getTime()>Date.now()-120000)); if(since) memberSinceCache[userId]=since; } }catch(e2){}
-      try{ const {count}=await sb.from('post_comments').select('id',{count:'exact',head:true}).eq('user_id',userId); nC=(count==null)?null:count; }catch(e2){}
-    }
+  const prev=route(); if(prev!=='member') _mpBack=prev;
+  _mp={ id:userId?String(userId):null, name:name||'Member', loading:true, data:null };
+  go('member'); render();
+  if(!(BACKEND&&userId)){ if(_mp){ _mp.loading=false; } render(); return; }
+  const d={ nm:name||'Member', av:null, role:'', country:'', chap:'', chapRaw:'', since:'', nc:null, online:null, nC:null, nBlogs:null, nMentions:null, badges:[] };
+  /* one RPC returns most of the card (role, color, joined, online, comment count) */
+  try{ const {data,error}=await sb.rpc('get_member_profile',{p_uid:userId});
+    const r=(data&&typeof data==='string')?JSON.parse(data):data;
+    if(!error&&r&&r.username){ d.nm=r.username||d.nm; d.av=r.avatar||null; d.role=r.role||''; d.country=r.country||''; d.nc=r.name_color||null;
+      d.chapRaw=r.chapter||''; d.chap=r.chapter?chapterName(r.chapter):''; d.since=r.joined||''; d.nC=(r.comments==null)?null:r.comments; d.online=!!r.online; if(d.since) memberSinceCache[userId]=d.since; }
+    else throw new Error('rpc');
+  }catch(e){
+    /* fallback: direct reads (works even before get_member_profile exists) */
+    try{ const {data}=await sb.from('profiles').select('username, role, name_color, country, avatar, chapter, created_at, last_seen').eq('id',userId).single();
+      if(data){ d.nm=data.username||d.nm; d.av=data.avatar||null; d.role=data.role||''; d.country=data.country||''; d.nc=data.name_color||null; d.chapRaw=data.chapter||''; d.chap=data.chapter?chapterName(data.chapter):''; d.since=data.created_at||''; d.online=!!(data.last_seen&&(new Date(data.last_seen).getTime()>Date.now()-120000)); if(d.since) memberSinceCache[userId]=d.since; } }catch(e2){}
+    try{ const {count}=await sb.from('post_comments').select('id',{count:'exact',head:true}).eq('user_id',userId); d.nC=(count==null)?null:count; }catch(e2){}
   }
-  if(BACKEND&&userId){
-    try{ const bc=await sb.from('blogs').select('id',{count:'exact',head:true}).eq('user_id',userId).eq('published',true); nBlogs=(bc&&bc.count!=null)?bc.count:null; }catch(e){}
-    try{ nNews=(newsletters||[]).filter(function(n){ return Array.isArray(n.credits)&&n.credits.some(function(c){ return sameId((c&&c.id)||c,userId); }); }).length; }catch(e){}
-    try{ const pb=await sb.from('profiles').select('badges').eq('id',userId).single(); pBadges=(pb&&pb.data&&Array.isArray(pb.data.badges))?pb.data.badges:[]; }catch(e){}
-  }
-  const avHtml=av?'<img src="'+escA(av)+'" alt="">':'<span class="mp-init">'+esc((nm||'?').charAt(0).toUpperCase())+'</span>';
-  const roleNm=role?((roles[role]&&roles[role].name)||role):'';
-  const roleCls=(role==='owner')?' ow':((role==='admin'||role==='chapter_leader')?' ad':'');
-  const sinceTxt=since?new Date(since).toLocaleDateString(undefined,{month:'long',year:'numeric'}):'';
-  const ncl=(nc&&NAME_COLORS[nc])?(' nc-'+nc):'';
-  openModal('<button class="x" onclick="closeModal()" aria-label="Close">\u00d7</button>'+
-    '<div class="mp-card">'+
+  try{ const bc=await sb.from('blogs').select('id',{count:'exact',head:true}).eq('user_id',userId).eq('published',true); d.nBlogs=(bc&&bc.count!=null)?bc.count:null; }catch(e){}
+  try{ const mc=await sb.from('profiles').select('mention_count').eq('id',userId).single(); d.nMentions=(mc&&mc.data&&mc.data.mention_count!=null)?mc.data.mention_count:null; }catch(e){}   /* times they've been @-mentioned/credited (counter bumped at mention time; needs the mention_count column) */
+  try{ const pb=await sb.from('profiles').select('badges').eq('id',userId).single(); d.badges=(pb&&pb.data&&Array.isArray(pb.data.badges))?pb.data.badges:[]; }catch(e){}
+  if(_mp&&_mp.id===String(userId)){ _mp.loading=false; _mp.data=d; render(); }
+}
+function memberView(){
+  const back='<div style="max-width:460px;margin:0 auto 14px"><button class="btn btn-ghost btn-sm" onclick="memberBack()"><span style="display:inline-flex;transform:rotate(180deg)">'+ICONS.chev+'</span> Back</button></div>';
+  if(!_mp) return '<div class="wrap view">'+back+'<div class="card" style="max-width:460px;margin:0 auto;text-align:center"><p class="muted">No member selected.</p></div></div>';
+  if(_mp.loading) return '<div class="wrap view">'+back+'<div class="card" style="max-width:460px;margin:0 auto;padding:26px 24px"><div class="mp-card"><div class="skl" style="width:84px;height:84px;border-radius:50%"></div><div class="skl skl-line" style="width:45%"></div><p class="muted" style="margin:8px 0 0">Loading profile\u2026</p></div></div></div>';
+  const d=_mp.data||{}, userId=_mp.id, nm=d.nm||_mp.name||'Member';
+  const badges=Array.isArray(d.badges)?d.badges:[], owner=(isOwner()||isDev());
+  const avHtml=d.av?'<img src="'+escA(d.av)+'" alt="">':'<span class="mp-init">'+esc((nm||'?').charAt(0).toUpperCase())+'</span>';
+  const roleNm=d.role?((roles[d.role]&&roles[d.role].name)||d.role):'';
+  const roleCls=(d.role==='owner')?' ow':((d.role==='admin'||d.role==='chapter_leader')?' ad':'');
+  const sinceTxt=d.since?new Date(d.since).toLocaleDateString(undefined,{month:'long',year:'numeric'}):'';
+  const ncl=(d.nc&&NAME_COLORS[d.nc])?(' nc-'+d.nc):'';
+  return '<div class="wrap view">'+back+
+    '<div class="card" style="max-width:460px;margin:0 auto;padding:26px 24px"><div class="mp-card">'+
       '<div class="mp-av">'+avHtml+'</div>'+
       '<h3 class="mp-name'+ncl+'">'+esc(nm)+'</h3>'+
       (roleNm?'<div class="mp-badge'+roleCls+'">'+esc(roleNm)+'</div>':'')+
-      ((pBadges.length||((isOwner()||isDev())&&userId))?'<div class="mp-badgerow">'+userBadgesHtml(pBadges,userId,nm,(isOwner()||isDev()))+(((isOwner()||isDev())&&userId)?'<button type="button" class="mp-badge-add" title="Gift a badge" onclick="openGiftBadge('+hubJsArg(userId)+','+hubJsArg(nm)+')">'+ICONS.gift+' Badge</button>':'')+'</div>':'')+
-      (online===null?'':'<div class="mp-status">'+(online?'<span class="mp-on"><i></i>Active now</span>':'<span class="mp-off"><i></i>Offline</span>')+'</div>')+
-      (sinceTxt?'<div class="mp-since">'+ICONS.leaf+'<span>Joined '+esc(sinceTxt)+(country?(' \u00b7 '+esc(country)):'')+'</span></div>':(country?'<div class="mp-since">'+ICONS.leaf+'<span>From '+esc(country)+'</span></div>':''))+
-      ((nC!=null||nBlogs!=null||nNews!=null||chap)?'<div class="mp-stats">'+
-        '<div class="mp-stat"><b>'+(nC==null?'\u2014':nC)+'</b><span>Comments</span></div>'+
-        '<div class="mp-stat"><b>'+(nBlogs==null?'\u2014':nBlogs)+'</b><span>Blogs</span></div>'+
-        '<div class="mp-stat"><b>'+(nNews==null?'\u2014':nNews)+'</b><span>Mentions</span></div>'+
-        '<div class="mp-stat"><b>'+(chap?esc(chap):'\u2014')+'</b><span>Chapter</span></div>'+
+      ((badges.length||(owner&&userId))?'<div class="mp-badgerow">'+userBadgesHtml(badges,userId,nm,owner)+((owner&&userId)?'<button type="button" class="mp-badge-add" title="Gift a badge" onclick="openGiftBadge('+hubJsArg(userId)+','+hubJsArg(nm)+')">'+ICONS.gift+' Badge</button>':'')+'</div>':'')+
+      (d.online==null?'':'<div class="mp-status">'+(d.online?'<span class="mp-on"><i></i>Active now</span>':'<span class="mp-off"><i></i>Offline</span>')+'</div>')+
+      (sinceTxt?'<div class="mp-since">'+ICONS.leaf+'<span>Joined '+esc(sinceTxt)+(d.country?(' \u00b7 '+esc(d.country)):'')+'</span></div>':(d.country?'<div class="mp-since">'+ICONS.leaf+'<span>From '+esc(d.country)+'</span></div>':''))+
+      ((d.nC!=null||d.nBlogs!=null||d.nMentions!=null||d.chap)?'<div class="mp-stats">'+
+        '<div class="mp-stat"><b>'+(d.nC==null?'\u2014':d.nC)+'</b><span>Comments</span></div>'+
+        '<div class="mp-stat"><b>'+(d.nBlogs==null?'\u2014':d.nBlogs)+'</b><span>Blogs</span></div>'+
+        '<div class="mp-stat"><b>'+(d.nMentions==null?'\u2014':d.nMentions)+'</b><span>Mentions</span></div>'+
+        '<div class="mp-stat"><b>'+(d.chap?esc(d.chap):'\u2014')+'</b><span>Chapter</span></div>'+
       '</div>':'')+
-      ((isOwner()||isDev())&&userId?'<div class="mp-setchap"><label class="flab">Add to a chapter</label>'+chapterSelectHtml('mp-chap','')+'<button class="btn btn-ghost btn-sm" style="margin-top:8px" onclick="setMemberChapter('+hubJsArg(userId)+',document.getElementById(\'mp-chap\').value)">Set chapter</button></div>':'')+
-    '</div>');
+      (owner&&userId?'<div class="mp-setchap"><label class="flab">Add to a chapter</label>'+chapterSelectHtml('mp-chap',d.chapRaw||'')+'<button class="btn btn-ghost btn-sm" style="margin-top:8px" onclick="setMemberChapter('+hubJsArg(userId)+',document.getElementById(\'mp-chap\').value)">Set chapter</button></div>':'')+
+    '</div></div></div>';
 }
 function openTeamMember(i){
   const m=(content.team||[])[i]; if(!m)return;
@@ -7644,6 +7654,7 @@ async function hubCreatePings(mid,mentions,body){
   const group=mentions.some(function(x){ return x.type!=='user'; });
   const rows=ids.map(function(rid){ return {id:'n_'+uid(),user_id:rid,from_id:account.id,from_name:account.username,from_color:account.nameColor||null,kind:group?'hub_group':'hub_ping',context:'hub',target_id:mid,body:excerpt}; });
   try{ await sb.from('notifications').insert(rows); }catch(e){}
+  try{ await sb.rpc('bump_mentions',{p_uids:ids}); }catch(e){}   /* mention counter shown on profiles (needs the bump_mentions RPC — see SQL note) */
 }
 
 /* does this message ping the current viewer? (drives the highlight + bold) */
@@ -7727,7 +7738,7 @@ async function setMemberChapter(userId,chapId){
     toast(chapId?('Added to '+chapterName(chapId)):'Chapter cleared','ok');
     if(typeof memberResults!=='undefined'&&memberResults){ memberResults.forEach(function(m){ if(sameId(m.id,userId)) m.chapter=chapId||null; }); }
     if(modal&&modal.classList.contains('open')) closeModal();
-    render();
+    if(route()==='member'&&_mp&&_mp.id===String(userId)) openMemberProfile(userId,_mp.name); else render();
   }catch(e){ toast('Couldn’t update chapter — '+((e&&e.message)||'try again'),'err'); }
 }
 
@@ -9458,7 +9469,7 @@ function render(){
     const msg=r==='calendar'?'The calendar opens up once you\'re signed in and it\'s switched on.':r==='admin'?'Owner Settings is only for the site owner.':'This section isn\'t open to everyone yet.';
     html=deniedView(msg);
   } else {
-    const views={home:homeView,about:aboutView,newsletter:newsletterView,newsletterlist:newsletterListView,announcements:announcementsView,activities:activitiesView,membership:membershipView,youthapply:youthApplyView,chapters:chaptersView,chapterslist:chaptersListView,chapterapply:chapterApplyView,gallery:galleryView,contact:contactView,calendar:calendarView,admin:adminView,challenges:challengesView,construction:underConstructionView,privacy:privacyView,terms:termsView,analytics:analyticsView,speakers:speakersView,fundraising:fundraisingView,chapterhub:chapterHubView,profile:profileView,settings:settingsView,changelog:changelogView,leader:leaderView,developer:developerView,hub:hubView,blogs:blogsView,write:blogEditorView,myblogs:myBlogsView,notfound:notFoundView};
+    const views={home:homeView,about:aboutView,newsletter:newsletterView,newsletterlist:newsletterListView,announcements:announcementsView,activities:activitiesView,membership:membershipView,youthapply:youthApplyView,chapters:chaptersView,chapterslist:chaptersListView,chapterapply:chapterApplyView,gallery:galleryView,contact:contactView,calendar:calendarView,admin:adminView,challenges:challengesView,construction:underConstructionView,privacy:privacyView,terms:termsView,analytics:analyticsView,speakers:speakersView,fundraising:fundraisingView,chapterhub:chapterHubView,member:memberView,profile:profileView,settings:settingsView,changelog:changelogView,leader:leaderView,developer:developerView,hub:hubView,blogs:blogsView,write:blogEditorView,myblogs:myBlogsView,notfound:notFoundView};
     try{ html=views[r](); }
     catch(e){   // a broken page must NEVER silently strand you on the previous page — show a real, friendly error card
       if(window.console) console.error('Render failed on "'+r+'":',e);
