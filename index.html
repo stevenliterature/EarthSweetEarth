@@ -3320,7 +3320,7 @@ function section(kind, title, itemsHtml, addLabel){
    ========================================================================== */
 function noteHtml(){return BACKEND?'':'<div class="modal-note">Preview mode: not a real account yet. Add your Supabase keys to go live. You can change these later.</div>';}
 /* ---- account rules: usernames (max 10 chars, letters/numbers/underscore) and passwords (min 5, one number + one symbol) ---- */
-function userValid(u){ return /^[A-Za-z0-9_]{1,15}$/.test(u); }
+function userValid(u){ return /^[A-Za-z][A-Za-z0-9_]{0,14}$/.test(u); }   /* must START with a letter; 1-15 chars total (letters, numbers, underscores) */
 function pwValid(p){ return p.length>=5 && /[0-9]/.test(p) && /[^A-Za-z0-9]/.test(p); }
 function pwScore(p){ let s=0; if(p.length>=5)s++; if(p.length>=8)s++; if(/[0-9]/.test(p))s++; if(/[^A-Za-z0-9]/.test(p))s++; return s; }   // 0..4
 function pwMeterHtml(id){ return '<div class="pw-meter" id="'+id+'-meter"><div class="pw-track"><div class="pw-fill"></div></div><div class="pw-row"><span class="pw-txt">Password strength</span><span class="pw-label"></span></div></div>'; }
@@ -3342,7 +3342,7 @@ function openSignup(){
   openModal('<button class="x" onclick="closeModal()" aria-label="Close">×</button><h3>Sign up</h3>'+noteHtml()+
     '<label>Email</label><input id="su-email" type="email" placeholder="you@example.com">'+
     '<label>Username</label><input id="su-user" type="text" maxlength="15" placeholder="e.g. eco_kid123" autocomplete="username">'+
-    fldHint('su-user-hint','Up to 10 characters — letters, numbers and underscores only.')+
+    fldHint('su-user-hint','Start with a letter · up to 15 characters (letters, numbers, underscores).')+
     '<label>Password</label><input id="su-pass" type="password" placeholder="Create a password" autocomplete="new-password">'+
     pwMeterHtml('su-pass')+
     fldHint('su-pass-hint','At least 5 characters, with at least one number and one symbol.')+
@@ -3350,7 +3350,7 @@ function openSignup(){
     '<label>Chapter <span style="font-weight:400;color:var(--muted)">(optional \u2014 start typing to search)</span></label><input id="su-chapter" list="chapterList" type="text" placeholder="e.g. North Forest">'+chapterDatalist()+
     '<p class="err" id="su-err"></p><button class="btn btn-primary" id="su-btn" style="width:100%;margin-top:10px" onclick="doSignup()">Create account</button>');
   pwMeterBind('su-pass','su-pass');
-  document.getElementById('su-user').addEventListener('input',function(){ fldHintState('su-user-hint',userValid(this.value),'Looks good.','Up to 10 characters — letters, numbers and underscores only.'); });
+  document.getElementById('su-user').addEventListener('input',function(){ fldHintState('su-user-hint',userValid(this.value),'Looks good.','Start with a letter · up to 15 characters (letters, numbers, underscores).'); });
   document.getElementById('su-pass').addEventListener('input',function(){ fldHintState('su-pass-hint',pwValid(this.value),'Strong enough — you can use it.','At least 5 characters, with at least one number and one symbol.'); });
 }
 async function doSignup(){
@@ -3360,7 +3360,8 @@ async function doSignup(){
   const chapId=chapterIdByName(chapTyped);
   if(chapTyped && chapId===null){ err.textContent='We couldn\u2019t find that chapter \u2014 pick one from the list, or leave it blank.'; return; }
   if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){err.textContent='Please enter a valid email.';return;}
-  if(!userValid(user)){err.textContent='Usernames are up to 15 characters — letters, numbers and underscores only.';return;}
+  if(!userValid(user)){err.textContent='Usernames must start with a letter and be up to 15 characters (letters, numbers, underscores).';return;}
+  if(!hubModerate(user).ok){err.textContent='Please choose a different username — that one isn’t allowed.';return;}
   if(!pwValid(pass)){err.textContent='Passwords need at least 5 characters, including a number and a symbol.';return;}
   if(BACKEND){
     const b=document.getElementById('su-btn');b.disabled=true;b.textContent='Creating…';err.textContent='';
@@ -5617,6 +5618,7 @@ function memberView(){
         '<div class="mp-stat"><b>'+(d.chap?esc(d.chap):'\u2014')+'</b><span>Chapter</span></div>'+
       '</div>':'')+
       (owner&&userId?'<div class="mp-setchap"><label class="flab">Add to a chapter</label>'+chapterSelectHtml('mp-chap',d.chapRaw||'')+'<button class="btn btn-ghost btn-sm" style="margin-top:8px" onclick="setMemberChapter('+hubJsArg(userId)+',document.getElementById(\'mp-chap\').value)">Set chapter</button></div>':'')+
+      (owner&&userId?'<div class="mp-setchap"><label class="flab">Change username (owner / developer)</label><input id="mp-uname" value="'+escA(nm)+'" maxlength="15" autocomplete="off" style="width:100%"><button class="btn btn-ghost btn-sm" style="margin-top:8px" onclick="setMemberUsername('+hubJsArg(userId)+')">Save username</button></div>':'')+
     '</div></div></div>';
 }
 function openTeamMember(i){
@@ -7814,6 +7816,25 @@ async function markAllPingsRead(){
   closeModal(); pingCount=0; _pingPrev=0; renderChrome();
 }
 
+/* ----- owner/dev: rename a member (the DB already allows rank>=5 to change usernames) ----- */
+async function setMemberUsername(userId){
+  if(!(isOwner()||isDev())||!userId) return;
+  const el=document.getElementById('mp-uname'); const name=((el?el.value:'')||'').trim();
+  if(!userValid(name)){ toast('Username must start with a letter — up to 15 chars (letters, numbers, underscores)','err'); return; }
+  if(!hubModerate(name).ok){ toast('That username isn’t allowed — pick another','err'); return; }
+  const cur=(_mp&&_mp.data&&_mp.data.nm)||(_mp&&_mp.name)||'';
+  if(String(cur)===name){ toast('That’s already their username'); return; }
+  try{
+    if(String(cur).toLowerCase()!==name.toLowerCase()){
+      const av=await sb.rpc('username_available',{name:name});
+      if(!av.error && av.data===false){ toast('That username is already taken — pick another','err'); return; }
+    }
+    const {error}=await sb.from('profiles').update({username:name}).eq('id',userId); if(error) throw error;
+    toast('Username changed to '+name,'ok');
+    if(account&&sameId(account.id,userId)) account.username=name;
+    openMemberProfile(userId,name);
+  }catch(e){ toast('Couldn’t change username — '+((e&&e.message)||'try again'),'err'); }
+}
 /* ----- owner/dev: add a member to a chapter ----- */
 function chapterSelectHtml(id,current){
   return '<select id="'+id+'"><option value="">— No chapter —</option>'+chaptersRows.map(function(c){ return '<option value="'+escA(String(c.id))+'"'+(sameId(c.id,current)?' selected':'')+'>'+esc(c.name)+'</option>'; }).join('')+'</select>';
