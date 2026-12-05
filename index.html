@@ -1959,6 +1959,14 @@
 .hub-rx button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;font:inherit;font-size:.76rem;padding:4px 9px;cursor:pointer;transition:transform .12s,border-color .12s,background .12s;}
 .hub-rx button:hover{transform:translateY(-1px);border-color:var(--blue);}
 .hub-rx button.on{border-color:var(--blue);background:rgba(32,131,196,.14);}
+.hub-rx button:active{transform:scale(1.3);}   /* a little pop when you react */
+.hub-daysep{display:flex;align-items:center;gap:10px;margin:16px 4px 10px;color:var(--muted);font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.05em;}
+.hub-daysep::before,.hub-daysep::after{content:"";flex:1;height:1px;background:var(--line);}
+.hub-offbar{display:flex;align-items:center;gap:7px;margin-top:9px;padding:8px 11px;border-radius:10px;background:rgba(192,57,43,.1);border:1px solid rgba(192,57,43,.3);color:var(--danger);font-size:.8rem;}
+.hub-offbar .ic{width:14px;height:14px;flex-shrink:0;}
+.hub-search{display:inline-flex;align-items:center;gap:6px;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:3px 11px;flex:1;min-width:110px;max-width:300px;}
+.hub-search .ic{width:14px;height:14px;color:var(--muted);flex-shrink:0;}
+.hub-search input{border:none;background:none;outline:none;font:inherit;font-size:.82rem;color:var(--ink);width:100%;padding:3px 0;}
 .hub-composer{border-top:1px solid var(--line);padding:13px 15px max(13px,env(safe-area-inset-bottom));position:relative;background:var(--card);}
 .hub-attach{display:flex;align-items:center;gap:8px;margin-bottom:9px;flex-wrap:wrap;}
 .hub-attach img{width:58px;height:58px;object-fit:cover;border-radius:10px;border:1px solid var(--line);}
@@ -7297,11 +7305,13 @@ function hubCountWords(s){ return wordCount(s); }
 function hubSyncComposer(){
   const t=document.getElementById('hub-in'), b=document.getElementById('hub-send');
   if(!b) return;
+  const off=(typeof navigator!=='undefined'&&navigator.onLine===false);
   const ready=!!(((t&&t.value)||'').trim()||_hubImgs.length);
-  b.disabled=_hubSending||!ready;
+  b.disabled=_hubSending||off||!ready;
   b.setAttribute('aria-disabled',b.disabled?'true':'false');
   b.classList.toggle('is-sending',!!_hubSending);
-  b.title=_hubSending?'Sending…':'Send message';
+  b.title=_hubSending?'Sending…':(off?'You’re offline':'Send message');
+  const ob=document.getElementById('hub-offbar'); if(ob) ob.style.display=off?'flex':'none';
 }
 function hubInputGrow(t){
   t.style.height='auto'; t.style.height=Math.min(132,t.scrollHeight)+'px';
@@ -7311,7 +7321,12 @@ function hubInputGrow(t){
     wc.textContent=(n?n+' / 300 words':'0 / 300 words')+' · '+chars.toLocaleString()+' / 12,000 characters';
     wc.className='hub-wordcount'+(n>300||chars>12000?' over':'');
   }
+  if(typeof navigator!=='undefined'&&navigator.onLine===false){ if(t.value.trim()&&!_hubOfflineWarned){ _hubOfflineWarned=true; toast('You’re offline — this message won’t send until you reconnect','err'); } }
   hubSyncComposer();
+}
+if(typeof window!=='undefined'){
+  window.addEventListener('online',function(){ _hubOfflineWarned=false; if(typeof route==='function'&&route()==='hub') hubSyncComposer(); });
+  window.addEventListener('offline',function(){ if(typeof route==='function'&&route()==='hub') hubSyncComposer(); });
 }
 /* ---------- Hub auto-filter: profanity, slurs & hateful / discriminatory language ----------
    Strict, for a youth community. It resolves leetspeak (e.g. $→s, 3→e, @→a), accents, asterisks,
@@ -7764,6 +7779,7 @@ function hubComposerHtml(){
       '<textarea id="hub-in" rows="1" aria-label="Write a message to the Hub" placeholder="Message the Hub\u2026 (@ to mention someone)" oninput="hubInputGrow(this);hubMentionType(this)" onblur="hubMentionBlur()" onkeydown="hubComposerKey(event)"></textarea>'+
       '<button type="button" id="hub-send" class="hub-round hub-send" title="Send message" aria-label="Send message" '+((_hubSending||!_hubImgs.length)?'disabled':'')+' onclick="hubSend()">'+ICONS.send+'</button>'+
     '</div>'+
+    '<div class="hub-offbar" id="hub-offbar" style="display:none">'+ICONS.cloud+'<span>You’re offline — messages won’t send until you reconnect.</span></div>'+
     '<div class="hub-compose-foot"><span class="hub-compose-hint">Enter to send <i>·</i> Shift + Enter for a new line</span><span class="hub-wordcount" id="hub-wc">0 / 300 words · 0 / 12,000 characters</span></div>'+
   '</div>';
 }
@@ -7773,18 +7789,40 @@ function editHubInfo(){   // the Owner AND developers can edit the info shown at
   openEditor('The Hub \u2014 info',[{key:'val',label:'Description shown in the Hub header',type:'textarea',placeholder:HUB_INFO_DEFAULT}],{val:content.hubInfo||''},function(v){ content.hubInfo=v.val; saveSiteContent(); });
 }
 /* the Hub's conversation feed — shared by the full view and the surgical refresh below */
+function hubDayKey(d){ const dt=new Date(d); return dt.getFullYear()+'-'+dt.getMonth()+'-'+dt.getDate(); }
+function hubDayLabel(d){
+  const dt=new Date(d); if(isNaN(dt.getTime())) return '';
+  const now=new Date(), ys=new Date(); ys.setDate(now.getDate()-1);
+  const same=function(a,b){ return a.getFullYear()===b.getFullYear()&&a.getMonth()===b.getMonth()&&a.getDate()===b.getDate(); };
+  if(same(dt,now)) return 'Today';
+  if(same(dt,ys)) return 'Yesterday';
+  return dt.toLocaleDateString(undefined,(dt.getFullYear()===now.getFullYear())?{month:'short',day:'numeric'}:{month:'short',day:'numeric',year:'numeric'});
+}
+function hubSearchType(v){ _hubSearch=v||''; const list=document.getElementById('hub-list'); if(list) list.innerHTML=hubFeedHtml(); }
 function hubFeedHtml(){
   const loading=hubMsgs===null;
   const msgs=hubMsgs||[];
   const polls=hubPolls||[];
   const timeline=msgs.map(function(m){return Object.assign({_hubType:'message'},m);}).concat(polls.map(function(p){return Object.assign({_hubType:'poll'},p);})).sort(function(a,b){return new Date(a.created_at).getTime()-new Date(b.created_at).getTime();});
-  return loading
-    ? '<div class="hub-loading" role="status" aria-label="Loading Hub messages"><span></span><span></span><span></span></div>'
-    : (timeline.length?timeline.map(function(item,i){
-        const prev=timeline[i-1];
-        const grouped=item._hubType==='message'&&!!prev&&prev._hubType==='message'&&String(item.user_id)===String(prev.user_id)&&Math.abs(new Date(item.created_at).getTime()-new Date(prev.created_at).getTime())<=300000;
-        return item._hubType==='poll'?hubPollRow(item):hubRow(item,grouped);
-      }).join(''):'<div class="hub-empty"><span class="hub-empty-icon">'+ICONS.chat+'</span><b>No messages yet</b><span>Start the conversation. A hello is always a good first message.</span></div>');
+  if(loading) return '<div class="hub-loading" role="status" aria-label="Loading Hub messages"><span></span><span></span><span></span></div>';
+  const q=(_hubSearch||'').trim().toLowerCase();
+  if(q){
+    const hits=timeline.filter(function(it){
+      if(it._hubType==='poll') return String(it.question||'').toLowerCase().indexOf(q)>=0;
+      return String(it.body||'').toLowerCase().indexOf(q)>=0||String(it.username||'').toLowerCase().indexOf(q)>=0;
+    });
+    if(!hits.length) return '<div class="hub-empty"><span class="hub-empty-icon">'+ICONS.search+'</span><b>No matches</b><span>No messages in the current conversation match “'+esc((_hubSearch||'').trim())+'”.</span></div>';
+    return hits.map(function(item){ return item._hubType==='poll'?hubPollRow(item):hubRow(item,false); }).join('');
+  }
+  if(!timeline.length) return '<div class="hub-empty"><span class="hub-empty-icon">'+ICONS.chat+'</span><b>No messages yet</b><span>Start the conversation. A hello is always a good first message.</span></div>';
+  let out='', lastDay=null;
+  for(let i=0;i<timeline.length;i++){
+    const item=timeline[i], prev=timeline[i-1], dayKey=hubDayKey(item.created_at);
+    if(dayKey!==lastDay){ out+='<div class="hub-daysep"><span>'+esc(hubDayLabel(item.created_at))+'</span></div>'; lastDay=dayKey; }
+    const grouped=item._hubType==='message'&&!!prev&&prev._hubType==='message'&&hubDayKey(prev.created_at)===dayKey&&String(item.user_id)===String(prev.user_id)&&Math.abs(new Date(item.created_at).getTime()-new Date(prev.created_at).getTime())<=300000;
+    out+=(item._hubType==='poll'?hubPollRow(item):hubRow(item,grouped));
+  }
+  return out;
 }
 function hubLiveHtml(){
   const now=Date.now();
@@ -7813,7 +7851,7 @@ function hubRefreshDom(){
   return true;
 }
 /* ===================== Phase 3: Hub moderation (pins, rules, reports, warnings, cooldown, links) ===================== */
-let hubPinned=[], _hubLastSent=0, _hubWarnShown=false, _hubFs=false;
+let hubPinned=[], _hubLastSent=0, _hubWarnShown=false, _hubFs=false, _hubSearch='', _hubOfflineWarned=false;
 const DEFAULT_HUB_DOMAINS=['earthsweetearth.org','youtube.com','youtu.be','docs.google.com','drive.google.com','forms.gle','sites.google.com','wikipedia.org','instagram.com','discord.gg','discord.com','zoom.us','meet.google.com','canva.com','nasa.gov','noaa.gov','epa.gov','nationalgeographic.com','nytimes.com'];
 
 function canHubPin(){ return canHubMute(); }   // owner/dev/mod
@@ -8005,7 +8043,8 @@ function toggleHubFullscreen(){ _hubFs=!_hubFs; const w=document.querySelector('
 function hubToolbarHtml(){
   const can=hubCanModerateTools(), sideOn=prefGet('ese_hub_side',true), pc=hubPinnedCount();
   return '<div class="hub-toolbar">'+
-    '<div class="hub-tools-l"><button type="button" class="hub-tool" onclick="openHubRules()" title="Hub rules">'+ICONS.shield+'<span>Rules</span></button></div>'+
+    '<div class="hub-tools-l"><button type="button" class="hub-tool" onclick="openHubRules()" title="Hub rules">'+ICONS.shield+'<span>Rules</span></button>'+
+      '<div class="hub-search">'+ICONS.search+'<input id="hub-search-in" type="search" placeholder="Search messages…" value="'+escA(_hubSearch||'')+'" aria-label="Search Hub messages" oninput="hubSearchType(this.value)"></div></div>'+
     '<div class="hub-tools-r">'+
       '<button type="button" class="hub-tool'+(pc?' has':'')+'" onclick="openHubPinned()" title="Pinned messages">'+ICONS.pin+'<span>Pinned'+(pc?' ('+pc+')':'')+'</span></button>'+
       '<button type="button" class="hub-tool'+(sideOn?' on':'')+'" onclick="toggleHubSide()" title="Show who’s around">'+ICONS.users+'<span>Members</span></button>'+
