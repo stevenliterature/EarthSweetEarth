@@ -1946,9 +1946,13 @@
 .hub-bubble{background:var(--bg);border:1px solid var(--line);border-radius:16px 16px 16px 5px;padding:10px 13px;max-width:min(84%,680px);min-width:0;box-shadow:0 3px 10px rgba(20,48,42,.035);}
 .hub-msg.mine .hub-bubble{background:rgba(32,131,196,.1);border-color:rgba(32,131,196,.28);border-radius:16px 16px 5px 16px;}
 .hub-meta{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;font-size:.76rem;color:var(--muted);margin-bottom:4px;}
-.hub-meta b{font-size:.85rem;}
+.hub-meta b{font-size:.85rem;min-width:0;max-width:min(58vw,240px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
 .hub-text{white-space:pre-wrap;overflow-wrap:anywhere;font-size:.97rem;line-height:1.5;}
 .hub-img{display:block;max-width:min(300px,100%);max-height:220px;object-fit:cover;border-radius:11px;margin-top:8px;cursor:zoom-in;border:1px solid var(--line);}
+[data-theme="dark"] .hub-msg.mine .hub-bubble{background:rgba(92,179,234,.17);border-color:rgba(92,179,234,.4);}   /* stronger contrast on your own bubbles at night */
+.hub-wc-bar{height:3px;background:var(--line);border-radius:2px;overflow:hidden;margin-top:6px;}
+.hub-wc-bar i{display:block;height:100%;width:0;background:var(--green);transition:width .18s ease;}
+.hub-wc-bar.over i{background:var(--danger);}
 .hub-quote{border-left:3px solid var(--blue);background:rgba(127,127,127,.08);border-radius:7px;padding:5px 9px;font-size:.8rem;color:var(--muted);margin-bottom:7px;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%;}
 .hub-acts{display:flex;gap:4px;flex-wrap:wrap;margin-top:7px;opacity:.82;transition:opacity .15s;}
 .hub-msg:hover .hub-acts,.hub-msg:focus-within .hub-acts{opacity:1;}
@@ -7330,6 +7334,7 @@ function hubInputGrow(t){
     const n=wordCount(t.value), chars=t.value.length;
     wc.textContent=(n?n+' / 300 words':'0 / 300 words')+' · '+chars.toLocaleString()+' / 12,000 characters';
     wc.className='hub-wordcount'+(n>300||chars>12000?' over':'');
+    const bar=document.getElementById('hub-wc-bar'); if(bar&&bar.firstChild){ const frac=Math.max(n/300,chars/12000); bar.firstChild.style.width=Math.min(100,frac*100)+'%'; bar.className='hub-wc-bar'+(frac>1?' over':''); }
   }
   if(typeof navigator!=='undefined'&&navigator.onLine===false){ if(t.value.trim()&&!_hubOfflineWarned){ _hubOfflineWarned=true; toast('You’re offline — this message won’t send until you reconnect','err'); } }
   hubSyncComposer();
@@ -7848,6 +7853,7 @@ function hubComposerHtml(){
     '</div>'+
     '<div class="hub-offbar" id="hub-offbar" style="display:none">'+ICONS.cloud+'<span>You’re offline — messages won’t send until you reconnect.</span></div>'+
     '<div class="hub-compose-foot"><span class="hub-compose-hint">Enter to send <i>·</i> Shift + Enter for a new line</span><span class="hub-wordcount" id="hub-wc">0 / 300 words · 0 / 12,000 characters</span></div>'+
+    '<div class="hub-wc-bar" id="hub-wc-bar"><i></i></div>'+
   '</div>';
 }
 const HUB_INFO_DEFAULT='One room, the whole org \u2014 say hi, share news, and be kind.';
