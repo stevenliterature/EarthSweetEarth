@@ -10095,12 +10095,12 @@ function sceneFxHtml(scene, night){
       '<div class="sx-goat sx-walker" data-act="hop"><div class="sx-shadow"></div>'+
         '<svg viewBox="0 0 50 42" aria-hidden="true">'+
           '<defs>'+sxGrad('sxgGoat',night?'#8d867a':'#ddd4c2',night?'#6e675c':'#c2b8a4',night?'#4e483e':'#9a9080')+'</defs>'+
-          '<g fill="url(#sxgGoat)"><ellipse cx="22" cy="16" rx="12" ry="7"/>'+
+          '<g fill="url(#sxgGoat)"><ellipse cx="22" cy="16" rx="12" ry="7"/><path d="M28,11 Q32,9.5 35,9 L35,16 Q31,16.5 28,16 Z"/>'+
           '<g class="sx-legs-f"><rect x="27" y="21" width="3" height="14" rx="1.5"/><rect x="32" y="20" width="3" height="15" rx="1.5"/><path d="M27,34 l3,0 M32,34 l3,0" stroke="#28221b" stroke-width="1.4" stroke-linecap="round" fill="none"/></g>'+
           '<g class="sx-legs-b"><rect x="12" y="20" width="3" height="15" rx="1.5"/><rect x="17" y="21" width="3" height="14" rx="1.5"/><path d="M12,34 l3,0 M17,34 l3,0" stroke="#28221b" stroke-width="1.4" stroke-linecap="round" fill="none"/></g>'+
           '<path d="M32,10 L38,4 L41,6 L42,4 L44,6 L41,10 L37,15 Q34,15 32,12 Z"/></g>'+
-          '<path d="M38,4 Q36,0 32,1" stroke="'+(night?'#c9c2b4':'#6e6252')+'" stroke-width="1.8" fill="none" stroke-linecap="round"/><path d="41,5 Q44,1 46,3" stroke="'+(night?'#c9c2b4':'#6e6252')+'" stroke-width="1.6" fill="none" stroke-linecap="round"/>'+
-          '<path d="M33,12 L32,17" stroke="'+(night?'#c9c2b4':'#6e6252')+'" stroke-width="1.4" stroke-linecap="round"/><path d="34,16 Q36,21 38,16" fill="'+(night?'#7f776b':'#c2b7a5')+'"/><path d="34,14 L33,16 M36,14 L35,16" stroke="'+(night?'#bfb7a9':'#817563')+'" stroke-width=".7"/>'+
+          '<path d="M38,4 Q36,0 32,1" stroke="'+(night?'#c9c2b4':'#6e6252')+'" stroke-width="1.8" fill="none" stroke-linecap="round"/><path d="M41,5 Q44,1 46,3" stroke="'+(night?'#c9c2b4':'#6e6252')+'" stroke-width="1.6" fill="none" stroke-linecap="round"/>'+
+          '<path d="M33,12 L32,17" stroke="'+(night?'#c9c2b4':'#6e6252')+'" stroke-width="1.4" stroke-linecap="round"/><path d="M34,16 Q36,21 38,16" fill="'+(night?'#7f776b':'#c2b7a5')+'"/><path d="M34,14 L33,16 M36,14 L35,16" stroke="'+(night?'#bfb7a9':'#817563')+'" stroke-width=".7"/>'+
           '<ellipse cx="12" cy="14" rx="4" ry="3" fill="'+(night?'#5a5348':'#efe8da')+'" opacity=".9"/>'+
           '<path d="M15 11 Q20 7 27 11 M14 14 Q21 10 29 14 M18 18 Q24 16 29 18" stroke="'+(night?'#eee6d8':'#fffaf0')+'" stroke-width=".8" opacity=".7" fill="none" stroke-linecap="round"/><path d="M35 15 Q37 22 40 17 Q42 22 44 17 L42 24 Q38 28 35 22Z" fill="'+(night?'#c8bca8':'#f2eadd')+'"/><path d="M38 4 Q37 -1 33 0 M43 5 Q46 0 48 2" stroke="'+(night?'#d9d0c3':'#716455')+'" stroke-width="1.6" fill="none" stroke-linecap="round"/>'+
           '<circle cx="39.5" cy="6.5" r="1.1" fill="#1c1c1c"/><circle cx="39.8" cy="6.2" r=".3" fill="#fff"/><path d="M41,9 l2,1" stroke="'+(night?'#40392f':'#8d806d')+'" stroke-width=".7" stroke-linecap="round"/></svg></div>'+
@@ -10188,22 +10188,31 @@ function sceneFxBackHtml(scene, night){
   if(scene==='mountain'){
     const capD=night?'#c9d8ec':'#ffffff';
     return '<svg class="sx-peaks" viewBox="0 0 1440 300" preserveAspectRatio="none" aria-hidden="true">'+
-      '<defs>'+sxGrad('sxgPkF',night?'#2a3a58':'#c7d5e6',night?'#1c2840':'#a3b6cc',night?'#141d30':'#8fa3ba')+
+      '<defs>'+sxGrad('sxgPkH',night?'#334566':'#d8e3f0',night?'#26354f':'#bcccde',night?'#1b2740':'#aabed4')+
+      sxGrad('sxgPkF',night?'#2a3a58':'#c7d5e6',night?'#1c2840':'#a3b6cc',night?'#141d30':'#8fa3ba')+
       sxGrad('sxgPkM',night?'#1e2c46':'#9db2c8',night?'#152032':'#7e93aa',night?'#0e1626':'#647d96')+
       sxGrad('sxgPkN',night?'#141f34':'#6e8399',night?'#0d1524':'#54687e',night?'#080e1a':'#3e5166')+'</defs>'+
-      '<path d="M0,300 L0,150 L140,84 L300,140 L430,70 L580,150 L720,96 L880,160 L1020,88 L1180,150 L1320,110 L1440,150 L1440,300 Z" fill="url(#sxgPkF)"/>'+
-      '<path d="M430,70 L470,106 L452,100 L430,116 L410,98 Z M1020,88 L1058,124 L1040,118 L1020,132 L1000,116 Z" fill="'+capD+'" opacity=".85"/>'+
-      '<path d="M0,300 L0,210 L120,150 L260,208 L400,120 L540,200 L700,110 L850,205 L990,140 L1140,210 L1290,150 L1440,205 L1440,300 Z" fill="url(#sxgPkM)"/>'+
-      '<path d="M400,120 L455,180 L420,176 L400,150 L372,182 L340,170 Z" fill="'+capD+'" opacity=".95"/>'+
-      '<path d="M700,110 L752,168 L716,164 L700,138 L672,170 L640,158 Z" fill="'+capD+'" opacity=".95"/>'+
-      '<path d="M990,140 L1030,190 L1000,186 L990,162 L964,192 L936,180 Z" fill="'+capD+'" opacity=".9"/>'+
-      '<path d="M400,120 L430,160 M700,110 L728,150 M990,140 L1014,176" stroke="'+(night?'#0a1220':'rgba(40,55,75,.35)')+'" stroke-width="2" fill="none"/>'+
-      '<path d="M0,300 L0,250 L170,150 L330,240 L470,130 L640,250 L820,90 L1000,230 L1160,150 L1320,240 L1440,190 L1440,300 Z" fill="url(#sxgPkN)"/>'+
-      '<path d="M170,150 L216,196 L196,188 L170,206 L146,190 L128,198 Z" fill="'+capD+'"/>'+
-      '<path d="M470,130 L522,186 L498,176 L470,196 L444,178 L424,188 Z" fill="'+capD+'"/>'+
-      '<path d="M820,90 L876,152 L848,140 L820,162 L794,142 L768,154 Z" fill="'+capD+'"/>'+
-      '<path d="M1160,150 L1204,198 L1182,190 L1160,206 L1140,192 L1120,200 Z" fill="'+capD+'"/>'+
-      '<g stroke="'+(night?'#060a14':'rgba(25,35,50,.4)')+'" stroke-width="2" fill="none"><path d="M170,150 L200,260 M470,130 L500,250 M820,90 L850,240 M1160,150 L1186,250"/></g>'+
+      /* far-far haze ridge: adds depth so the range reads as layered, not a single wall */
+      '<path d="M0,300 L0,172 L90,150 L190,166 L300,146 L410,164 L520,140 L640,160 L760,138 L880,158 L1000,142 L1120,160 L1240,146 L1340,162 L1440,148 L1440,300 Z" fill="url(#sxgPkH)" opacity="'+(night?'.5':'.65')+'"/>'+
+      /* FAR ridge: more peaks, varied heights (no two the same) */
+      '<path d="M0,300 L0,150 L110,96 L210,128 L300,74 L380,120 L470,66 L560,128 L660,92 L760,150 L860,84 L980,136 L1080,78 L1180,132 L1290,100 L1380,138 L1440,112 L1440,300 Z" fill="url(#sxgPkF)"/>'+
+      '<path d="M300,74 L330,104 L312,98 L300,110 L286,96 L270,104 Z M470,66 L504,100 L484,94 L470,108 L454,94 L436,102 Z M1080,78 L1112,112 L1094,106 L1080,118 L1064,104 L1048,112 Z" fill="'+capD+'" opacity=".8"/>'+
+      /* MID ridge */
+      '<path d="M0,300 L0,210 L120,150 L250,206 L360,120 L470,196 L600,108 L720,188 L840,120 L960,200 L1090,132 L1210,204 L1320,150 L1440,200 L1440,300 Z" fill="url(#sxgPkM)"/>'+
+      '<path d="M360,120 L414,178 L380,172 L360,146 L334,180 L300,168 Z" fill="'+capD+'" opacity=".92"/>'+
+      '<path d="M600,108 L652,166 L616,162 L600,136 L572,168 L540,156 Z" fill="'+capD+'" opacity=".92"/>'+
+      '<path d="M1090,132 L1130,182 L1100,178 L1090,154 L1064,184 L1036,172 Z" fill="'+capD+'" opacity=".88"/>'+
+      '<path d="M360,120 L392,162 M600,108 L630,150 M1090,132 L1116,170" stroke="'+(night?'#0a1220':'rgba(40,55,75,.32)')+'" stroke-width="2" fill="none"/>'+
+      /* NEAR ridge: tall & dramatic, with lit/shadow rock facets for a 3-D feel */
+      '<path d="M0,300 L0,250 L160,150 L320,240 L430,120 L560,236 L700,84 L840,232 L980,138 L1130,236 L1280,150 L1400,232 L1440,196 L1440,300 Z" fill="url(#sxgPkN)"/>'+
+      '<path d="M430,120 L560,236 L470,210 L430,150 Z" fill="'+(night?'rgba(5,11,22,.5)':'rgba(15,22,36,.33)')+'"/>'+
+      '<path d="M700,84 L840,232 L735,205 L700,120 Z" fill="'+(night?'rgba(5,11,22,.5)':'rgba(15,22,36,.33)')+'"/>'+
+      '<path d="M1280,150 L1400,232 L1316,208 L1280,176 Z" fill="'+(night?'rgba(5,11,22,.45)':'rgba(15,22,36,.3)')+'"/>'+
+      '<path d="M430,120 L470,166 L448,156 L430,178 L408,160 L384,170 Z" fill="'+capD+'"/>'+
+      '<path d="M700,84 L748,138 L720,126 L700,150 L676,130 L648,142 Z" fill="'+capD+'"/>'+
+      '<path d="M980,138 L1016,182 L992,174 L980,194 L960,178 L936,188 Z" fill="'+capD+'"/>'+
+      '<path d="M1280,150 L1318,194 L1296,186 L1280,206 L1260,190 L1238,200 Z" fill="'+capD+'"/>'+
+      '<g stroke="'+(night?'#060a14':'rgba(25,35,50,.38)')+'" stroke-width="2" fill="none"><path d="M430,120 L456,250 M700,84 L726,250 M980,138 L1002,250 M1280,150 L1300,250"/></g>'+
     '</svg>';
   }
   if(scene==='sea'){
