@@ -1981,6 +1981,37 @@
 .hub-sheet-act .ic{width:17px;height:17px;color:var(--muted);}
 .hub-sheet-act.danger{color:var(--danger);}
 .hub-sheet-act.danger .ic{color:var(--danger);}
+/* kebab (3-dots) menu at the end of each message (hover on desktop, always on touch) */
+.hub-kebab{flex:none;align-self:center;width:28px;height:28px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--muted);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;opacity:0;transition:opacity .14s,background .14s,color .14s,border-color .14s;margin:0 2px;}
+.hub-kebab .ic{width:15px;height:15px;}
+.hub-kebab:hover{background:rgba(127,127,127,.14);color:var(--ink);border-color:var(--blue);}
+.hub-msg:hover .hub-kebab,.hub-msg:focus-within .hub-kebab{opacity:1;}
+@media (hover:none){.hub-kebab{opacity:1;}}
+/* muted member: greyed name + a small mute icon, shown to everyone */
+.hub-name-muted{color:var(--muted)!important;opacity:.75;}
+.hub-mutedtag{display:inline-flex;align-items:center;color:var(--muted);}
+.hub-mutedtag .ic{width:12px;height:12px;}
+/* smaller, tighter messages */
+.hub-text{font-size:.9rem;line-height:1.45;}
+.hub-bubble{padding:7px 12px;}
+.hub-list{gap:9px;}
+/* the Hub has no footer, and on desktop it fills the screen so only the chat scrolls */
+body.hub-route #footer{display:none!important;}
+@media (min-width:921px){
+  body.hub-route{display:flex;flex-direction:column;height:100dvh;overflow:hidden;}
+  body.hub-route .topbar{flex:0 0 auto;}
+  body.hub-route #app{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;}
+  body.hub-route .view{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;padding-top:12px;padding-bottom:0;}
+  body.hub-route .hub-page-title{flex:0 0 auto;margin-bottom:8px;}
+  body.hub-route .hub-fullwrap{flex:1 1 auto;min-height:0;display:flex;}
+  body.hub-route .hub-shell{flex:1 1 auto;min-height:0;align-items:stretch;}
+  body.hub-route .hub-shell>div:first-child{display:flex;flex-direction:column;min-height:0;height:100%;}
+  body.hub-route .hub-card{flex:1 1 auto;min-height:0;}
+  body.hub-route .hub-list{flex:1 1 auto;min-height:0;height:auto!important;max-height:none!important;}
+  body.hub-route .hub-side{position:static;top:auto;height:100%;align-self:stretch;}
+  body.hub-route .hub-sidecard{height:100%;display:flex;flex-direction:column;min-height:0;}
+  body.hub-route .hub-side .hub-peeps{flex:1 1 auto;min-height:0;max-height:none!important;}
+}
 .hub-composer{border-top:1px solid var(--line);padding:13px 15px max(13px,env(safe-area-inset-bottom));position:relative;background:var(--card);}
 .hub-attach{display:flex;align-items:center;gap:8px;margin-bottom:9px;flex-wrap:wrap;}
 .hub-attach img{width:58px;height:58px;object-fit:cover;border-radius:10px;border:1px solid var(--line);}
@@ -3176,7 +3207,9 @@ const ICONS={
   alignRight:_svgI('<path d="M3 5h18M9 10h12M3 15h18M9 20h12"/>'),
   eraser:_svgI('<path d="M8 20h12"/><path d="M5 15l6-6 7 7-4 4H9z"/>'),
   undo:_svgI('<path d="M9 14L5 10l4-4"/><path d="M5 10h8a6 6 0 016 6v1"/>'),
-  redo:_svgI('<path d="M15 14l4-4-4-4"/><path d="M19 10h-8a6 6 0 00-6 6v1"/>')
+  redo:_svgI('<path d="M15 14l4-4-4-4"/><path d="M19 10h-8a6 6 0 00-6 6v1"/>'),
+  dots:_svgI('<circle cx="5" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.6" fill="currentColor" stroke="none"/>'),
+  volumeoff:_svgI('<path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M22 9l-6 6M16 9l6 6"/>')
 };
 const NAV_ICONS={home:'house',hub:'chat',blogs:'pencil',myblogs:'folder',about:'info',newsletter:'mail',newsletterlist:'mail',announcements:'megaphone',activities:'sparkles',membership:'users',youthapply:'star',chapters:'flag',chapterslist:'flag',chapterapply:'flag',gallery:'image',contact:'envelope',calendar:'calendar',admin:'gear',analytics:'chart',leader:'chat',developer:'chart',challenges:'target',construction:'hardhat',privacy:'shield',terms:'file',speakers:'mic',fundraising:'heart',chapterhub:'flag',changelog:'clock',profile:'user',settings:'gear'};
 const navIcon=rt=>ICONS[NAV_ICONS[rt]||'leaf'];
@@ -7492,6 +7525,7 @@ function hubRow(m,grouped){
   const mine=account&&String(m.user_id)===String(account.id);
   const canDel=canHubDelete(), canMute=canHubMute();
   const pinned=hubIsPinned(m.id);
+  const muted=!!(typeof hubMutedSet!=='undefined'&&hubMutedSet[String(m.user_id)]);
   const pending=!!hubPendingReactions[String(m.id)];
   const rx=hubRx[m.id]||{counts:{},mine:{}};
   const chips=Object.keys(rx.counts).filter(function(e){return HUB_EMOJIS.indexOf(e)>=0&&rx.counts[e]>0;}).map(function(e){
@@ -7507,22 +7541,14 @@ function hubRow(m,grouped){
     '<div class="hub-bubble">'+
       (pinned?'<div class="hub-pin-tag">'+ICONS.pin+' Pinned</div>':'')+
       (m.reply_to_name?'<div class="hub-quote" role="button" tabindex="0" onclick="hubJumpTo('+hubJsArg(m.reply_to)+')" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();hubJumpTo('+hubJsArg(m.reply_to)+')}">'+ICONS.reply+'<span>Replying to '+esc(m.reply_to_name)+'</span></div>':'')+
-      (!grouped?'<div class="hub-meta"><b'+(col?' style="color:'+col+'"':'')+' style="cursor:pointer" title="View profile" onclick="openMemberProfile('+hubJsArg(m.user_id||'')+','+hubJsArg(m.username||'Member')+')">'+esc(m.username||'Member')+'</b>'+hubTimeHtml(m.created_at)+(m.edited_at?' <span class="hub-edited">(edited)</span>':'')+'</div>':'')+
+      (!grouped?'<div class="hub-meta"><b'+(muted?' class="hub-name-muted"':'')+' style="cursor:pointer'+((col&&!muted)?';color:'+col:'')+'" title="View profile" onclick="openMemberProfile('+hubJsArg(m.user_id||'')+','+hubJsArg(m.username||'Member')+')">'+esc(m.username||'Member')+'</b>'+(muted?' <span class="hub-mutedtag" title="Muted">'+ICONS.volumeoff+'</span>':'')+hubTimeHtml(m.created_at)+(m.edited_at?' <span class="hub-edited">(edited)</span>':'')+'</div>':'')+
       (m.body?'<div class="hub-text" data-notranslate>'+hubRenderBody(m)+'</div>':'')+
       media+
       (grouped?'<div class="hub-group-time">'+hubTimeHtml(m.created_at)+(m.edited_at?' <span class="hub-edited">(edited)</span>':'')+'</div>':'')+
-      '<div class="hub-acts">'+
-        '<button type="button" title="Reply" aria-label="Reply to '+escA(m.username||'member')+'" onclick="hubReply('+hubJsArg(m.id)+','+hubJsArg(m.username||'')+')">'+ICONS.reply+' Reply</button>'+
-        (m.body?'<button type="button" title="Copy message" aria-label="Copy message" onclick="hubCopyMsg('+hubJsArg(m.id)+')">'+ICONS.file+' Copy</button>':'')+
-        ((isLoggedIn()&&!mine)?'<button type="button" title="Report to the moderators" onclick="hubReportMsg('+hubJsArg(m.id)+')">'+ICONS.flag+' Report</button>':'')+
-        ((mine&&m.body)?'<button type="button" title="Edit message" onclick="hubEdit('+hubJsArg(m.id)+')">'+ICONS.pencil+' Edit</button>':'')+
-        (canHubPin()?'<button type="button" title="'+(pinned?'Unpin':'Pin')+' message" onclick="hubTogglePin('+hubJsArg(m.id)+')">'+ICONS.pin+' '+(pinned?'Unpin':'Pin')+'</button>':'')+
-        (mine?'<button type="button" title="Delete message" onclick="hubDelete('+hubJsArg(m.id)+')">'+ICONS.trash+' Delete</button>':(canDel?'<button type="button" title="Delete message" onclick="hubModDelete('+hubJsArg(m.id)+')">'+ICONS.trash+' Delete</button>':''))+
-        ((canMute&&!mine)?'<button type="button" title="Mute this member" onclick="openHubMute('+hubJsArg(m.user_id)+','+hubJsArg(m.username||'')+')">'+ICONS.volume+' Mute</button>':'')+
-        ((canMute&&!mine)?'<button type="button" title="Warn this member" onclick="hubWarn('+hubJsArg(m.user_id)+','+hubJsArg(m.username||'')+')">'+ICONS.flag+' Warn</button>':'')+
-      '</div>'+
-      '<div class="hub-rx">'+HUB_EMOJIS.slice(0,6).map(function(e){ return '<button type="button" class="'+(rx.mine[e]?'on':'')+'" '+(pending?'disabled':'')+' aria-pressed="'+(rx.mine[e]?'true':'false')+'" aria-label="React with '+e+'" onclick="hubReact('+hubJsArg(m.id)+','+hubJsArg(e)+')">'+e+'</button>'; }).join('')+chips+'</div>'+
-    '</div></div>';
+      (chips?'<div class="hub-rx">'+chips+'</div>':'')+
+    '</div>'+
+    '<button type="button" class="hub-kebab" title="Message options" aria-label="Message options" onclick="event.stopPropagation();hubActionSheet('+hubJsArg(m.id)+')">'+ICONS.dots+'</button>'+
+    '</div>';
 }
 function hubReply(id,name){ const d=hubDraftState(); _hubReplyTo={id:id,name:name}; render(); hubRestoreDraft(d); const t=document.getElementById('hub-in'); if(t)t.focus(); }
 /* copy a Hub message to the clipboard (with a fallback for older browsers) */
@@ -7953,7 +7979,7 @@ function hubRefreshDom(){
   return true;
 }
 /* ===================== Phase 3: Hub moderation (pins, rules, reports, warnings, cooldown, links) ===================== */
-let hubPinned=[], _hubLastSent=0, _hubWarnShown=false, _hubFs=false, _hubSearch='', _hubOfflineWarned=false;
+let hubPinned=[], _hubLastSent=0, _hubWarnShown=false, _hubFs=false, _hubSearch='', _hubOfflineWarned=false, hubMutedSet={};
 const DEFAULT_HUB_DOMAINS=['earthsweetearth.org','youtube.com','youtu.be','docs.google.com','drive.google.com','forms.gle','sites.google.com','wikipedia.org','instagram.com','discord.gg','discord.com','zoom.us','meet.google.com','canva.com','nasa.gov','noaa.gov','epa.gov','nationalgeographic.com','nytimes.com'];
 
 function canHubPin(){ return canHubMute(); }   // owner/dev/mod
@@ -7980,6 +8006,10 @@ function _hubMaskHit(tok){
 }
 
 /* ---- pinned messages (always loaded, so they survive outside the recent-50 window) ---- */
+async function loadHubMuted(){
+  if(!BACKEND){ hubMutedSet={}; return; }
+  try{ const {data}=await sb.rpc('hub_muted_ids'); const set={}; (data||[]).forEach(function(id){ if(id) set[String(id)]=true; }); hubMutedSet=set; }catch(e){ /* RPC not added yet — names just won't grey until then */ }
+}
 async function loadHubPinned(){
   if(!BACKEND){ hubPinned=[]; return; }
   try{ const {data}=await sb.from('hub_messages').select('id,user_id,username,name_color,body,mentions,created_at').eq('pinned',true).order('created_at',{ascending:false}).limit(30); hubPinned=data||[]; }catch(e){ hubPinned=[]; }
@@ -9603,6 +9633,7 @@ function render(){
   try{ const _rr=route(); if(_rr==='changelog'&&_rr!==lastRoute) localStorage.setItem('ese_cl_seen',String(clEntries().length)); }catch(e){}   /* mark the changelog seen BEFORE the chrome is drawn, so the bell disappears the moment you arrive */
   renderChrome();
   let r=route(); if(!ROUTES.includes(r))r='notfound';   // unknown pages get a real 404 instead of silently going home
+  try{ document.body.classList.toggle('hub-route', r==='hub'); }catch(e){}   // the Hub becomes a full-height app (no page scroll, no footer) — see CSS
   const app=document.getElementById('app');
   if(r!=='home') stopHero();
   let html;
@@ -9660,7 +9691,7 @@ function render(){
     if(r==='admin'&&annAdminList===null&&BACKEND) loadAnnAdmin().then(function(){ if(route()==='admin') render(); });    // announcement manager list
     requestAnimationFrame(function(){ buildMiniMap(); hydrateMemberSince(); updateToTop(); });   // section mini-map, member badges, back-to-top state
   }
-  if(routeChanged){ lastRoute=r; if(r==='newsletter') _creditSel=[]; if(r==='hub'){ loadHubPinned().then(function(){ if(route()==='hub'&&!hubRefreshDom()) render(); }); checkHubWarnings(); maybePromptHubRules(); } if(r==='changelog'){ clShown=10; try{ localStorage.setItem('ese_cl_seen',String(clEntries().length)); }catch(e){} } logPageView(r); try{ document.title=(r==='home'?'Earth Sweet Earth':((TAB[r]||r)+' \u00b7 Earth Sweet Earth')); }catch(e){} }   // the tab title follows the page (hash URLs are distinct already)
+  if(routeChanged){ lastRoute=r; if(r==='newsletter') _creditSel=[]; if(r==='hub'){ loadHubPinned().then(function(){ if(route()==='hub'&&!hubRefreshDom()) render(); }); loadHubMuted().then(function(){ if(route()==='hub') hubRefreshDom(); }); checkHubWarnings(); maybePromptHubRules(); } if(r==='changelog'){ clShown=10; try{ localStorage.setItem('ese_cl_seen',String(clEntries().length)); }catch(e){} } logPageView(r); try{ document.title=(r==='home'?'Earth Sweet Earth':((TAB[r]||r)+' \u00b7 Earth Sweet Earth')); }catch(e){} }   // the tab title follows the page (hash URLs are distinct already)
   // chapters title now uses the normal page-title size (no one-line scaling)
   if(r==='about') ensureAboutStats();
   if(r==='analytics'){ ensureAnalytics(); if(changed) requestAnimationFrame(function(){ countUpStats(app); }); }
