@@ -3372,7 +3372,7 @@ function section(kind, title, itemsHtml, addLabel){
    ========================================================================== */
 function noteHtml(){return BACKEND?'':'<div class="modal-note">Preview mode: not a real account yet. Add your Supabase keys to go live. You can change these later.</div>';}
 /* ---- account rules: usernames (max 10 chars, letters/numbers/underscore) and passwords (min 5, one number + one symbol) ---- */
-function userValid(u){ return /^[A-Za-z][A-Za-z0-9_]{0,14}$/.test(u); }   /* must START with a letter; 1-15 chars total (letters, numbers, underscores) */
+function userValid(u){ return /^[A-Za-z0-9][A-Za-z0-9_]{0,14}$/.test(u); }   /* 1-15 chars (letters, numbers, underscores); may start with a letter or number, not an underscore */
 function pwValid(p){ return p.length>=5 && /[0-9]/.test(p) && /[^A-Za-z0-9]/.test(p); }
 function pwScore(p){ let s=0; if(p.length>=5)s++; if(p.length>=8)s++; if(/[0-9]/.test(p))s++; if(/[^A-Za-z0-9]/.test(p))s++; return s; }   // 0..4
 function pwMeterHtml(id){ return '<div class="pw-meter" id="'+id+'-meter"><div class="pw-track"><div class="pw-fill"></div></div><div class="pw-row"><span class="pw-txt">Password strength</span><span class="pw-label"></span></div></div>'; }
@@ -3394,7 +3394,7 @@ function openSignup(){
   openModal('<button class="x" onclick="closeModal()" aria-label="Close">×</button><h3>Sign up</h3>'+noteHtml()+
     '<label>Email</label><input id="su-email" type="email" placeholder="you@example.com">'+
     '<label>Username</label><input id="su-user" type="text" maxlength="15" placeholder="e.g. eco_kid123" autocomplete="username">'+
-    fldHint('su-user-hint','Start with a letter · up to 15 characters (letters, numbers, underscores).')+
+    fldHint('su-user-hint','Up to 15 characters · letters, numbers and underscores.')+
     '<label>Password</label><input id="su-pass" type="password" placeholder="Create a password" autocomplete="new-password">'+
     pwMeterHtml('su-pass')+
     fldHint('su-pass-hint','At least 5 characters, with at least one number and one symbol.')+
@@ -3402,7 +3402,7 @@ function openSignup(){
     '<label>Chapter <span style="font-weight:400;color:var(--muted)">(optional \u2014 start typing to search)</span></label><input id="su-chapter" list="chapterList" type="text" placeholder="e.g. North Forest">'+chapterDatalist()+
     '<p class="err" id="su-err"></p><button class="btn btn-primary" id="su-btn" style="width:100%;margin-top:10px" onclick="doSignup()">Create account</button>');
   pwMeterBind('su-pass','su-pass');
-  document.getElementById('su-user').addEventListener('input',function(){ fldHintState('su-user-hint',userValid(this.value),'Looks good.','Start with a letter · up to 15 characters (letters, numbers, underscores).'); });
+  document.getElementById('su-user').addEventListener('input',function(){ fldHintState('su-user-hint',userValid(this.value),'Looks good.','Up to 15 characters · letters, numbers and underscores.'); });
   document.getElementById('su-pass').addEventListener('input',function(){ fldHintState('su-pass-hint',pwValid(this.value),'Strong enough — you can use it.','At least 5 characters, with at least one number and one symbol.'); });
 }
 async function doSignup(){
@@ -3412,7 +3412,7 @@ async function doSignup(){
   const chapId=chapterIdByName(chapTyped);
   if(chapTyped && chapId===null){ err.textContent='We couldn\u2019t find that chapter \u2014 pick one from the list, or leave it blank.'; return; }
   if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){err.textContent='Please enter a valid email.';return;}
-  if(!userValid(user)){err.textContent='Usernames must start with a letter and be up to 15 characters (letters, numbers, underscores).';return;}
+  if(!userValid(user)){err.textContent='Usernames can be up to 15 characters — letters, numbers and underscores (can’t start with an underscore).';return;}
   if(!hubModerate(user).ok){err.textContent='Please choose a different username — that one isn’t allowed.';return;}
   if(!pwValid(pass)){err.textContent='Passwords need at least 5 characters, including a number and a symbol.';return;}
   if(BACKEND){
@@ -7868,7 +7868,7 @@ async function markAllPingsRead(){
 async function setMemberUsername(userId){
   if(!(isOwner()||isDev())||!userId) return;
   const el=document.getElementById('mp-uname'); const name=((el?el.value:'')||'').trim();
-  if(!userValid(name)){ toast('Username must start with a letter — up to 15 chars (letters, numbers, underscores)','err'); return; }
+  if(!userValid(name)){ toast('Username can be up to 15 chars — letters, numbers and underscores (not starting with an underscore)','err'); return; }
   if(!hubModerate(name).ok){ toast('That username isn’t allowed — pick another','err'); return; }
   const cur=(_mp&&_mp.data&&_mp.data.nm)||(_mp&&_mp.name)||'';
   if(String(cur)===name){ toast('That’s already their username'); return; }
