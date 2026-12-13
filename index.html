@@ -3044,7 +3044,7 @@ const CAPS = [
 ];
 const allCaps=(v)=>Object.fromEntries(CAPS.map(c=>[c.id, c.id==='views_tracked'?true:v]));   // views count by default; the owner can switch a role off (e.g. a beta-tester role) so their visits don't inflate analytics
 let roles = {
-  developer: {name:'Developer', locked:true, caps:allCaps(true)},   // hidden super-role: everything the owner has, plus the /#/developer page; only developers can appoint developers
+  developer: {name:'Developer', builtin:true, caps:allCaps(true)},   // built-in role BELOW the owner: the owner can edit what it can do; it can't be deleted. (The owner is always above it.)
   owner:     {name:'Owner',     locked:true, caps:allCaps(true)},
   admin:     {name:'Admin',     caps:allCaps(true)},
   moderator: {name:'Moderator', caps:{...allCaps(false), newsletter_post:true, programs_update:true, hub_mute:true, hub_ban:true, hub_moderate:true}},
@@ -6279,7 +6279,7 @@ async function doDeleteApplication(k,id){
 
 function adminView(){
   const ids=Object.keys(roles);
-  let matrix='<div style="overflow-x:auto"><table class="tbl"><thead><tr><th>Permission</th>'+ids.map(id=>'<th class="c">'+esc(roles[id].name)+(roles[id].locked?' '+ICONS.lock:' <button class="btn btn-ghost btn-xs" style="padding:0 5px;border-color:#d0463b;color:#d0463b" title="Delete this role" aria-label="Delete role '+esc(roles[id].name)+'" onclick="deleteRole(\''+id+'\')">'+ICONS.trash+'</button>')+'</th>').join('')+'</tr></thead><tbody>';
+  let matrix='<div style="overflow-x:auto"><table class="tbl"><thead><tr><th>Permission</th>'+ids.map(id=>'<th class="c">'+esc(roles[id].name)+(roles[id].locked?' '+ICONS.lock:(roles[id].builtin?'':' <button class="btn btn-ghost btn-xs" style="padding:0 5px;border-color:#d0463b;color:#d0463b" title="Delete this role" aria-label="Delete role '+esc(roles[id].name)+'" onclick="deleteRole(\''+id+'\')">'+ICONS.trash+'</button>'))+'</th>').join('')+'</tr></thead><tbody>';
   CAPS.forEach(cap=>{ matrix+='<tr><td>'+esc(cap.label)+'</td>'+ids.map(id=>{
     const ck=roles[id].caps[cap.id]?'checked':''; const dis=roles[id].locked?'disabled':'';
     return '<td class="c"><label class="switch"><input type="checkbox" '+ck+' '+dis+' onchange="toggleCap(\''+id+'\',\''+cap.id+'\',this.checked)"><span class="slider"></span></label></td>';
@@ -6315,7 +6315,7 @@ function toggleEditUI(on){ editUI=!!on; render(); }
 function openCreateRole(){ openEditor('Create a new role',[{key:'name',label:'Role name',type:'text',placeholder:'e.g. Event Lead'}],null,v=>{ roles['role_'+uid()]={name:v.name,caps:allCaps(false)}; saveSiteContent(true); toast('Created role: '+v.name); render(); }); }
 /* 2.8.1: custom roles can be deleted; anyone still holding the role is gently moved back to Member first */
 async function deleteRole(id){
-  if(roles[id]&&roles[id].locked){ toast('Built-in roles can\u2019t be deleted','err'); return; }
+  if(roles[id]&&(roles[id].locked||roles[id].builtin)){ toast('Built-in roles can\u2019t be deleted','err'); return; }
   const rn=(roles[id]&&roles[id].name)||id;
   openModal('<button class="x" onclick="closeModal()" aria-label="Close">\u00d7</button><h3>Delete role</h3>'+
     '<p>Delete the <strong>'+esc(rn)+'</strong> role? Members who have it become regular Members again. You can recreate the role later if you change your mind.</p>'+
@@ -11163,8 +11163,8 @@ async function loadSiteContent(){
         roles=data.data.roles;
         if(!roles.owner) roles.owner={name:'Owner',locked:true,caps:allCaps(true)};
         roles.owner.locked=true; roles.owner.caps=allCaps(true);   // owner always keeps every permission
-        if(!roles.developer) roles.developer={name:'Developer',locked:true,caps:allCaps(true)};
-        roles.developer.locked=true; roles.developer.caps=allCaps(true);   // developer always keeps every permission (the DB copy may not have a Developer row)
+        if(!roles.developer) roles.developer={name:'Developer',builtin:true,caps:allCaps(true)};
+        roles.developer.builtin=true; delete roles.developer.locked;   // developer is an editable role under the owner now — keep the owner's saved permission edits instead of forcing all caps
         if(!roles.chapter_leader) roles.chapter_leader={name:'Chapter Leader',caps:Object.assign(allCaps(false),{chapter_manage:true,view_chapters:true,view_gallery:true,view_calendar:true})};
         if(!roles.public) roles.public=DEFAULT_PUBLIC();           // logged-out visitors always have a Public row
         Object.keys(roles).forEach(function(k){ const c=roles[k].caps=roles[k].caps||{}; const modish=(k==='moderator'||k==='admin'||!!c.admin_settings); CAPS.forEach(function(cap){ if(c[cap.id]===undefined) c[cap.id]=(cap.id==='views_tracked')?true:((cap.id==='hub_mute'||cap.id==='hub_ban'||cap.id==='hub_moderate')?modish:false); }); });   // backfill caps from an older save: "views_tracked" ON; the new Hub-moderation caps default ON for moderator/admin-type roles, OFF for others
