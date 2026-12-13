@@ -1907,9 +1907,14 @@
 .bdg-custom input{position:absolute;inset:0;opacity:0;cursor:pointer;}
 .bdg-custom svg{width:15px;height:15px;}
 .pin-acts{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;}
-.hub-fullwrap.hub-fs{position:fixed;inset:0;z-index:400;background:var(--bg);margin:0;padding:10px clamp(10px,3vw,26px) env(safe-area-inset-bottom);overflow-y:auto;}
-.hub-fullwrap.hub-fs .hub-list{height:calc(100dvh - 300px);min-height:320px;}
-@media (max-width:640px){.hub-tool{padding:6px 8px;font-size:.76rem;}.hub-fs-lab{display:none;}.hub-fullwrap.hub-fs .hub-list{height:calc(100dvh - 240px);}}
+/* fullscreen: lay the whole thing out as a column that fills the viewport, so the list scrolls and the composer (typing bar) stays pinned at the bottom */
+.hub-fullwrap.hub-fs{position:fixed;inset:0;z-index:400;background:var(--bg);margin:0;padding:10px clamp(10px,3vw,26px) env(safe-area-inset-bottom);display:flex;flex-direction:column;overflow:hidden;}
+.hub-fullwrap.hub-fs .hub-shell{flex:1 1 auto;min-height:0;align-items:stretch;}
+.hub-fullwrap.hub-fs .hub-shell>div:first-child{display:flex;flex-direction:column;min-height:0;height:100%;}
+.hub-fullwrap.hub-fs .hub-card{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;}
+.hub-fullwrap.hub-fs .hub-list{flex:1 1 auto!important;height:auto!important;max-height:none!important;min-height:0!important;}
+.hub-fullwrap.hub-fs .hub-composer{flex:0 0 auto;}
+@media (max-width:640px){.hub-tool{padding:6px 8px;font-size:.76rem;}.hub-fs-lab{display:none;}}
 /* redesigned Discord card */
 .discord{position:relative;overflow:hidden;border-radius:18px;padding:28px 30px;background:linear-gradient(135deg,#7986d8,#6a76e0 45%,#5865F2);color:#fff;box-shadow:0 12px 30px rgba(88,101,242,.22);}
 .discord::after{content:'';position:absolute;top:0;left:-60%;width:40%;height:100%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.18),transparent);transform:skewX(-18deg);animation:dcSheen 5.5s ease-in-out infinite;}
@@ -3066,6 +3071,7 @@ const nameColorHex=(k)=>NAME_COLORS[k]||NAME_COLORS.black;
 const isLeader=()=> isLoggedIn() && ((ROLE_RANK[(session&&session.roleId)||'member']||0)>=3);
 const isDev=()=> isLoggedIn() && session.roleId==='developer';
 const isMainDev=()=> isOwner();   /* the owner is the top authority — can appoint/remove developers and manage all roles through owner settings */
+const SUPREME_OWNER='Soliphilia';   /* the one hardcoded, permanent owner. The UI never offers controls to demote/ban/strip this account. REAL enforcement is in the database (see owner-lockdown.sql) — the page can only hide buttons. */
 /* Hub moderation gates — the OWNER can always do everything; a role can be granted these powers via the new
    permission toggles (hub_mute / hub_ban / hub_moderate). Existing moderators & up keep their powers by rank.
    Server RLS still enforces the real hierarchy (built-in moderator/admin rank), so a dedicated human mod should
@@ -5558,7 +5564,7 @@ let _badgeTargetId=null, _badgeTargetName='', _badgeColor='green';
 function badgeColor(c){ c=String(c||'').trim(); if(/^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(c)) return c; if(NAME_COLORS[c]) return NAME_COLORS[c]; return NAME_COLORS.green; }
 function userBadgesHtml(badges,userId,name,canEdit){
   if(!Array.isArray(badges)) return '';
-  return badges.map(function(bd,i){ if(!bd||!bd.label) return ''; const c=badgeColor(bd.color); return '<span class="ubadge" style="background:'+c+'">'+esc(bd.label)+(canEdit?'<button type="button" class="ubadge-x" aria-label="Remove badge" onclick="removeBadge('+hubJsArg(userId)+','+i+','+hubJsArg(name||'')+')">×</button>':'')+'</span>'; }).join('');
+  return badges.map(function(bd,i){ if(!bd||!bd.label) return ''; const c=badgeColor(bd.color); return '<span class="ubadge" style="background:'+c+'">'+esc(bd.label)+((canEdit&&String(name)!==SUPREME_OWNER)?'<button type="button" class="ubadge-x" aria-label="Remove badge" onclick="removeBadge('+hubJsArg(userId)+','+i+','+hubJsArg(name||'')+')">×</button>':'')+'</span>'; }).join('');
 }
 function openGiftBadge(userId,username){
   if(!(isOwner()||isDev())||!userId) return;
@@ -5659,7 +5665,7 @@ function memberView(){
         '<div class="mp-stat"><b>'+(d.chap?esc(d.chap):'\u2014')+'</b><span>Chapter</span></div>'+
       '</div>':'')+
       (owner&&userId?'<div class="mp-setchap"><label class="flab">Add to a chapter</label>'+chapterSelectHtml('mp-chap',d.chapRaw||'')+'<button class="btn btn-ghost btn-sm" style="margin-top:8px" onclick="setMemberChapter('+hubJsArg(userId)+',document.getElementById(\'mp-chap\').value)">Set chapter</button></div>':'')+
-      (owner&&userId?'<div class="mp-setchap"><label class="flab">Change username (owner / developer)</label><input id="mp-uname" value="'+escA(nm)+'" maxlength="15" autocomplete="off" style="width:100%"><button class="btn btn-ghost btn-sm" style="margin-top:8px" onclick="setMemberUsername('+hubJsArg(userId)+')">Save username</button></div>':'')+
+      (owner&&userId&&nm!==SUPREME_OWNER?'<div class="mp-setchap"><label class="flab">Change username (owner / developer)</label><input id="mp-uname" value="'+escA(nm)+'" maxlength="15" autocomplete="off" style="width:100%"><button class="btn btn-ghost btn-sm" style="margin-top:8px" onclick="setMemberUsername('+hubJsArg(userId)+')">Save username</button></div>':'')+
     '</div></div></div>';
 }
 function openTeamMember(i){
@@ -6277,7 +6283,8 @@ function adminView(){
   else if(!memberResults.length){ memberBlock='<p class="muted">No members found for “'+esc(memberQuery)+'”.</p>'; }
   else {
     memberBlock='<div style="overflow-x:auto"><table class="tbl"><thead><tr><th>Member</th><th>Email</th><th>Role</th><th></th></tr></thead><tbody>'+
-      memberResults.map(p=>{ const cur=p._newRole||p.roleId; const dirty=p._newRole&&p._newRole!==p.roleId;
+      memberResults.map(p=>{ const cur=p._newRole||p.roleId; const dirty=p._newRole&&p._newRole!==p.roleId; const prot=(p.username===SUPREME_OWNER);
+        if(prot) return '<tr><td><span class="mflag" title="'+escA(p.country||'Country not set')+'">'+flagEmoji(p.country)+'</span>'+esc(p.username)+' <span class="pill" title="Protected owner" style="background:var(--green);color:#fff">Owner</span></td><td class="muted">'+esc(p.email)+'</td><td class="muted">—</td><td class="muted" style="white-space:nowrap">Protected account</td></tr>';
         return '<tr><td><span class="mflag" title="'+escA(p.country||'Country not set')+'">'+flagEmoji(p.country)+'</span>'+esc(p.username)+(p.isDeveloper?' <span class="pill" title="Developer">Dev</span>':'')+(p.banned?' <span class="pill" style="background:#d0463b;color:#fff" title="This account is banned and can\'t sign in">Banned</span>':'')+'</td><td class="muted">'+esc(p.email)+'</td>'+
           '<td><select class="rsel" onchange="stageMemberRole(\''+String(p.id)+'\',this.value)">'+Object.keys(roles).filter(id=>id!=='public'&&!(id==='developer'&&!isDev())).map(id=>'<option value="'+id+'" '+(cur===id?'selected':'')+'>'+esc(roles[id].name)+'</option>').join('')+'</select></td>'+
           '<td style="white-space:nowrap"><button class="btn btn-primary btn-xs" '+(dirty?'':'disabled')+' onclick="saveMemberRole(\''+String(p.id)+'\')">Save</button> '+((isDev()||isOwner())?(p.isDeveloper?(isMainDev()?'<button class="btn btn-ghost btn-xs" onclick="toggleDeveloper(\''+String(p.id)+'\')">Remove dev</button> ':''):'<button class="btn btn-ghost btn-xs" onclick="toggleDeveloper(\''+String(p.id)+'\')">Make dev</button> '):'')+((canHubBan() && (p.isDeveloper?ROLE_RANK.developer:(ROLE_RANK[p.roleId]||1)) < myDisplayRank())?'<button class="btn btn-ghost btn-xs" style="color:#d0463b" onclick="confirmBan(\''+String(p.id)+'\')">'+(p.banned?'Unban':'Ban')+'</button> ':'')+((isOwner()||isDev())?('<span class="mchap">'+chapterSelectHtml('mchap-'+String(p.id),p.chapter)+'<button class="btn btn-ghost btn-xs" onclick="setMemberChapter(\''+String(p.id)+'\',document.getElementById(\'mchap-'+String(p.id)+'\').value)">Set</button></span> '):'')+'<button class="btn btn-danger btn-xs" onclick="confirmDeleteUser(\''+String(p.id)+'\')">Delete</button></td></tr>';
