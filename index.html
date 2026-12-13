@@ -6421,11 +6421,21 @@ async function doDeleteUser(id){
   const rEl=document.getElementById('del-reason'); const reason=rEl?rEl.value.trim():'';
   closeModal();
   if(!BACKEND){ toast('Deleted (preview): '+m.email); memberResults=memberResults.filter(x=>x!==m); render(); return; }
+  let done=false, emailed=false, why='';
+  /* 1) try the Edge Function first (it also emails the person the reason) */
   try{
     const {data,error}=await sb.functions.invoke('delete-user',{body:{userId:m.id,email:m.email,reason:reason}});
-    if(error) toast('Delete needs the delete-user server function — see setup notes.');
-    else { toast(data&&data.emailed?'Account deleted, and they were emailed.':'Account deleted.'); memberResults=memberResults.filter(x=>x!==m); }
-  }catch(e){ toast('Delete needs the delete-user Edge Function deployed.'); }
+    if(!error && data && data.ok!==false){ done=true; emailed=!!(data&&data.emailed); }
+    else if(error){ try{ if(error.context&&typeof error.context.json==='function'){ const b=await error.context.json(); if(b&&b.error) why=b.error; } }catch(_){ } }
+  }catch(e){ why=why||((e&&e.message)||''); }
+  /* 2) fall back to the owner delete RPC (works without the Edge Function; no email) */
+  if(!done){
+    try{ const {error}=await sb.rpc('admin_close_account',{p_uid:m.id});
+      if(!error){ done=true; } else { why=error.message||why; }
+    }catch(e){ why=why||((e&&e.message)||''); }
+  }
+  if(done){ toast(emailed?'Account deleted, and they were emailed.':'Account deleted.'); memberResults=memberResults.filter(x=>x!==m); }
+  else { toast(why?('Couldn’t delete: '+why):'Couldn’t delete that account — try again.','err'); }
   render();
 }
 
