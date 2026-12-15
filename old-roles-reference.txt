@@ -1,0 +1,9 @@
+Earth Sweet Earth — account roles captured just before the wipe (reference for re-granting).
+Members (42 accounts) are not listed — only accounts that had a role above member.
+NOTE: 'BobBear99' and 'fisheater' were the pre-wipe owners; do NOT restore their power.
+
+username	role
+BobBear99	owner	developer=True
+fisheater	owner	developer=False
+Seanzfang	chapter_leader	developer=False
+ViolaTurtle28	chapter_leader	developer=False
