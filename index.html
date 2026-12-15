@@ -7453,7 +7453,7 @@ async function hubSend(){
   if(inp) inp.value='';
   render();
   try{
-    const {error}=await sb.from('hub_messages').insert({id:mid,user_id:account.id,username:account.username,name_color:account.nameColor||null,body:body,image:imgVal,reply_to:(rt?rt.id:null),reply_to_name:(rt?rt.name:null),mentions:(mentions.length?mentions:null)});
+    const {error}=await sb.from('hub_messages').insert({id:mid,user_id:account.id,username:account.username,name_color:account.nameColor||null,body:body,image:imgVal,reply_to:(rt?rt.id:null),reply_to_name:(rt?rt.name:null),mentions:(mentions.length?mentions:[])});
     if(error) throw error;
     if(mentions.length) hubCreatePings(mid,mentions,body);   // send the pings once the message is saved
     _hubLastSent=Date.now();   // slow-mode timer
