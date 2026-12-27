@@ -5290,7 +5290,8 @@ async function loadPostComments(postId){
     s.commentsLoaded=true;
   }catch(e){}
   s._loadingComments=false;
-  scheduleRender&&scheduleRender();
+  if(_openSocial && sameId(_openSocial.id,postId)) refreshSocial(postId);   // repaint the OPEN post/news modal so the just-loaded comments actually show (render() only repaints the page behind it)
+  else scheduleRender&&scheduleRender();
 }
 // the comment count to show before a thread is opened (commentCount), or after (the real array)
 function cCount(id){ const s=gSocial[id]; if(!s) return 0; return s.commentsLoaded?s.comments.length:(s.commentCount||0); }
