@@ -3337,7 +3337,7 @@ const FIELDS={
 };
 const COLL={team:'team',social:'socials',affiliation:'affiliations',doing:'doing',speaker:'speakers',event:'events',gallery:'gallery',chapter:'chapters',board:'board',advisory:'advisory',youth:'youth',schoolch:'schoolChallenges',indivch:'indivChallenges'};
 const ADD_TITLE={team:'Add team member',social:'Add social account',affiliation:'Add affiliation',doing:'Add activity',speaker:'Add guest speaker',event:'Add event',gallery:'Add photo',chapter:'Add a chapter',board:'Add a board member',advisory:'Add an advisor',youth:'Add a youth leader',schoolch:'Add a school challenge',indivch:'Add an individual challenge'};
-const PERSIST_KIND={social:1,affiliation:1,chapter:1,board:1,advisory:1,youth:1,speaker:1,schoolch:1,indivch:1};   // these are saved for everyone via site_content
+const PERSIST_KIND={social:1,affiliation:1,chapter:1,board:1,advisory:1,youth:1,speaker:1,schoolch:1,indivch:1,gallery:1};   // these are saved for everyone via site_content (gallery's delete button uses this generic deleteItem path, so it must persist the removal too)
 const ABOUT_KINDS={board:1,advisory:1,youth:1};
 const sameId=(a,b)=>String(a)===String(b);
 function addItem(kind){ openEditor(ADD_TITLE[kind], FIELDS[kind], null, v=>{ v.id=uid(); content[COLL[kind]].push(v); if(ABOUT_KINDS[kind])content.aboutSeeded=true; toast('Added'); if(PERSIST_KIND[kind])saveSiteContent(true); }); }
